@@ -2,6 +2,7 @@ package com.example.demo700.Repositories.ChatRepositories;
 
 import java.util.List;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.repository.Aggregation;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -27,4 +28,16 @@ public interface GroupMessageRepository extends MongoRepository<GroupMessage, St
 
 	// নির্দিষ্ট সেন্ডারের মেসেজ খোঁজা
 	List<GroupMessage> findByGroupIdAndSenderId(String groupId, String senderId);
+
+	@Aggregation(pipeline = {
+			// 1. Filter only the groups we care about
+			"{ '$match': { 'groupId': { '$in': ?0 } } }",
+			// 2. Sort so the newest message is first within each group
+			"{ '$sort': { 'timestamp': -1 } }",
+			// 3. Group by groupId, keep the first (newest) document per group
+			"{ '$group': { '_id': '$groupId', 'latest': { '$first': '$$ROOT' } } }",
+			// 4. Promote the grouped document back to the top level
+			"{ '$replaceRoot': { 'newRoot': '$latest' } }" })
+	List<GroupMessage> findMessagesByGroupIdIn(List<String> groupIds);
+
 }

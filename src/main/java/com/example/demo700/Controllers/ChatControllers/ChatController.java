@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.demo700.DTOFiles.ChatListResponseDTO;
 import com.example.demo700.DTOFiles.ChatResponse;
 import com.example.demo700.Model.ChatModels.ChatMessage; // ✅ Fixed: Model → Models
 import com.example.demo700.Services.ChatServices.ChatService;
@@ -273,6 +274,29 @@ public class ChatController {
 		}
 	}
 
+	@GetMapping("/seeFullChatList")
+	public ResponseEntity<?> seeAllChatList(@RequestParam String userId) {
+
+		try {
+
+			List<ChatListResponseDTO> responses = chatService.findChatHistory(userId);
+
+			if (responses == null || responses.isEmpty()) {
+
+				throw new Exception("No such chat find at here...");
+
+			}
+
+			return ResponseEntity.status(200).body(responses);
+
+		} catch (Exception e) {
+
+			return ResponseEntity.status(404).body(e.getMessage());
+
+		}
+
+	}
+	
 	/**
 	 * ✅ REST API: Get all users chat list for a specific user
 	 */

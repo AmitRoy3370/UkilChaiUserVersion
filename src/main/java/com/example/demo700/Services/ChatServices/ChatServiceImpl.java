@@ -22,15 +22,20 @@ import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 
 import com.example.demo700.CyclicCleaner.Cleaner;
+import com.example.demo700.DTOFiles.ChatListResponseDTO;
 import com.example.demo700.DTOFiles.ChatResponse;
 import com.example.demo700.Model.AdminModels.Admin;
 import com.example.demo700.Model.AdminModels.CenterAdmin;
 import com.example.demo700.Model.ChatModels.ChatMessage;
+import com.example.demo700.Model.ChatModels.Group;
+import com.example.demo700.Model.ChatModels.GroupMessage;
 import com.example.demo700.Model.ChatModels.ReadableChat;
 import com.example.demo700.Model.UserModels.User;
 import com.example.demo700.Repositories.AdminRepositories.AdminRepository;
 import com.example.demo700.Repositories.AdminRepositories.CenterAdminRepository;
 import com.example.demo700.Repositories.ChatRepositories.ChatMessageRepository;
+import com.example.demo700.Repositories.ChatRepositories.GroupMessageRepository;
+import com.example.demo700.Repositories.ChatRepositories.GroupRepository;
 import com.example.demo700.Repositories.ChatRepositories.ReadableChatRepository;
 import com.example.demo700.Repositories.UserRepositories.UserRepository;
 import com.example.demo700.Services.AdminServices.CenterAdminService;
@@ -41,6 +46,12 @@ public class ChatServiceImpl implements ChatService {
 
 	@Autowired
 	private ChatMessageRepository chatMessageRepository;
+	
+	@Autowired
+	private GroupRepository groupRepository;
+	
+	@Autowired
+	private GroupMessageRepository groupMessageRepository;
 
 	@Autowired
 	private ReadableChatRepository readChatRepository;
@@ -67,7 +78,8 @@ public class ChatServiceImpl implements ChatService {
 
 	@Override
 	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
-			@CacheEvict(value = "ReadableChat", allEntries = true) })
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "ChatGroup", allEntries = true)})
 
 	public ChatMessage saveMessage(ChatMessage message) {
 
@@ -147,7 +159,10 @@ public class ChatServiceImpl implements ChatService {
 	}
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "ChatGroup", allEntries = true)})
+
 	public boolean deleteChatMessage(String sender, String receiver, String chatId) {
 
 		if (sender == null || receiver == null || chatId == null) {
@@ -204,7 +219,8 @@ public class ChatServiceImpl implements ChatService {
 	@SuppressWarnings("unused")
 	@Override
 	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
-			@CacheEvict(value = "ReadableChat", allEntries = true) })
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "ChatGroup", allEntries = true)})
 
 	public ChatMessage editChatMessage(String sender, String chatId, String newContent) {
 
@@ -397,8 +413,207 @@ public class ChatServiceImpl implements ChatService {
 
 	}
 
-	private ExecutorService executors = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
+	private ExecutorService executors = Executors.newVirtualThreadPerTaskExecutor();
 
+	@Override
+	@Cacheable(value = cacheValue, key = "'getAllChatHistory_' + #userId")
+	public List<ChatListResponseDTO> findChatHistory(String userId) {
+
+		if (userId == null) {
+
+			throw new NullPointerException("False request...");
+
+		}
+
+		List<ChatListResponseDTO> responses = new ArrayList<>();
+
+		CompletableFuture<List<ChatMessage>> chatMessageListFuture = CompletableFuture
+				.supplyAsync(() -> chatMessageRepository.findAllConversationsWithLatestMessage(userId).stream()
+						.filter(Objects::nonNull).collect(Collectors.toList()), executors);
+
+		CompletableFuture<List<String>> chatsIdFuture = chatMessageListFuture.thenApplyAsync(chatMessages -> {
+
+			if (chatMessages.isEmpty()) {
+
+				return new ArrayList<>();
+
+			}
+
+			return chatMessages.stream().distinct().map(ChatMessage::getId).collect(Collectors.toList());
+
+		}, executors);
+
+		CompletableFuture<Map<String, ReadableChat>> readChatMapFuture = chatsIdFuture.thenApplyAsync(chatsId -> {
+
+			if (chatsId.isEmpty()) {
+
+				return new HashMap<>();
+
+			}
+
+			Set<String> set = new HashSet<>();
+
+			for (String i : chatsId) {
+
+				set.add(i);
+
+			}
+
+			List<String> list = new ArrayList<>(set);
+
+			return readChatRepository.findByChatIdIn(list).stream().collect(
+					Collectors.toMap(ReadableChat::getChatId, Function.identity(), (first, duplicate) -> first));
+
+		}, executors);
+
+		CompletableFuture<List<Group>> groupListFuture = CompletableFuture.supplyAsync(() -> groupRepository
+				.findGroupsByMemberId(userId).stream().filter(Objects::nonNull).collect(Collectors.toList()),
+				executors);
+
+		CompletableFuture<List<String>> groupsIdListFuture = groupListFuture.thenApplyAsync(groupMessages -> {
+
+			if (groupMessages.isEmpty()) {
+
+				return new ArrayList<>();
+
+			}
+
+			return groupMessages.stream().filter(Objects::nonNull).distinct().map(Group::getId)
+					.collect(Collectors.toList());
+
+		}, executors);
+
+		CompletableFuture<Map<String, Group>> groupMapFuture = groupListFuture.thenApplyAsync(groupList -> {
+
+			if (groupList.isEmpty()) {
+
+				return new HashMap<>();
+
+			}
+
+			return groupList.stream().filter(Objects::nonNull)
+					.collect(Collectors.toMap(Group::getId, Function.identity()));
+
+		}, executors);
+
+		CompletableFuture<List<GroupMessage>> groupMessageListFuture = groupsIdListFuture.thenApplyAsync(groupsId -> {
+			return groupMessageRepository.findMessagesByGroupIdIn(groupsId).stream().filter(Objects::nonNull)
+					.collect(Collectors.toList());
+		}, executors);
+
+		CompletableFuture<List<String>> usersIdFuture = chatMessageListFuture.thenApplyAsync(chatMessages -> {
+
+			if (chatMessages.isEmpty()) {
+
+				return new ArrayList<>();
+
+			}
+
+			List<String> list = new ArrayList<>();
+
+			for (ChatMessage i : chatMessages) {
+
+				if (i.getReceiver() != null) {
+
+					if (!list.contains(i.getReceiver())) {
+
+						list.add(i.getReceiver());
+
+					}
+
+				}
+
+				if (i.getSender() != null) {
+
+					if (list.contains(i.getSender())) {
+
+					} else {
+
+						list.add(i.getSender());
+
+					}
+
+				}
+
+			}
+
+			return list;
+
+		}, executors);
+
+		CompletableFuture<Map<String, User>> userMapFuture = usersIdFuture.thenApplyAsync(userIds -> {
+
+			if (userIds.isEmpty()) {
+
+				return new HashMap<>();
+
+			}
+
+			return userRepository.findAllById(userIds).stream().filter(Objects::nonNull)
+					.collect(Collectors.toMap(User::getId, Function.identity()));
+
+		}, executors);
+
+		CompletableFuture.allOf(chatMessageListFuture, groupMessageListFuture, groupsIdListFuture, groupMapFuture,
+				groupListFuture, usersIdFuture, userMapFuture, chatsIdFuture, readChatMapFuture).join();
+
+		Map<String, Group> groupMap = groupMapFuture.join();
+
+		List<ChatMessage> chatMessageList = chatMessageListFuture.join();
+
+		List<GroupMessage> groupMessageList = groupMessageListFuture.join();
+
+		Map<String, User> userMap = userMapFuture.join();
+
+		Map<String, ReadableChat> readChatMap = readChatMapFuture.join();
+
+		for (ChatMessage i : chatMessageList) {
+
+			ChatListResponseDTO response = new ChatListResponseDTO();
+
+			response.setId(i.getId());
+			response.setLastMessage(i.getContent());
+			response.setTimeStamp(i.getTimeStamp());
+			response.setTitle(userMap.get(i.getReceiver().equals(userId) ? i.getSender() : i.getReceiver()).getName());
+			response.setRead(readChatMap.containsKey(i.getId()) && readChatMap.get(i.getId()).isRead());
+			response.setOtherUserIdOrGroupId(userMap.get(i.getReceiver().equals(userId) ? i.getSender() : i.getReceiver()).getId());
+			response.setType("Chat");
+
+			responses.add(response);
+
+		}
+
+		for (GroupMessage i : groupMessageList) {
+
+			ChatListResponseDTO response = new ChatListResponseDTO();
+
+			response.setId(i.getId());
+			response.setLastMessage(i.getContent());
+			response.setTimeStamp(i.getTimestamp());
+			response.setTitle(groupMap.get(i.getGroupId()).getGroupName());
+			response.setOtherUserIdOrGroupId(groupMap.get(i.getGroupId()).getId());
+			response.setRead(groupMap.get(i.getGroupId()).getMembers().contains(userId));
+			response.setType("GroupChat");
+
+			responses.add(response);
+
+		}
+
+		responses.sort((a, b) -> {
+			if (a.getTimeStamp() == null && b.getTimeStamp() == null)
+				return 0;
+			if (a.getTimeStamp() == null)
+				return 1;
+			if (b.getTimeStamp() == null)
+				return -1;
+			return b.getTimeStamp().compareTo(a.getTimeStamp());
+		});
+
+		return responses;
+
+	}
+
+	
 	private List<ChatResponse> getChatResponseFromListUser(String userId, List<User> allUsers) {
 
 		List<ChatResponse> responses = new ArrayList<>();
