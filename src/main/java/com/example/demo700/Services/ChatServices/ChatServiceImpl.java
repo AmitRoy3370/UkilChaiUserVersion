@@ -568,6 +568,12 @@ public class ChatServiceImpl implements ChatService {
 		Map<String, ReadableChat> readChatMap = readChatMapFuture.join();
 
 		for (ChatMessage i : chatMessageList) {
+			
+			if(i.getReceiver() == null && i.getSender() == null) {
+				
+				continue;
+				
+			}
 
 			ChatListResponseDTO response = new ChatListResponseDTO();
 
