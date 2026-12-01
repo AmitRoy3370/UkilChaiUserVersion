@@ -63,7 +63,10 @@ public class GroupServiceImpl implements GroupService {
 	private static final String cacheValue = "ChatGroup";
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "Message", allEntries = true) })
+
 	public Group createGroup(Group group, String creatorId) {
 		if (group == null || creatorId == null) {
 			throw new NullPointerException("Invalid request data");
@@ -117,7 +120,10 @@ public class GroupServiceImpl implements GroupService {
 	}
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "Message", allEntries = true) })
+
 	public GroupMessage sendGroupMessage(GroupMessage message) {
 		if (message == null || message.getGroupId() == null || message.getSenderId() == null) {
 			throw new NullPointerException("Invalid message data");
@@ -231,7 +237,10 @@ public class GroupServiceImpl implements GroupService {
 	}
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "Message", allEntries = true) })
+
 	public void markMessageAsRead(String messageId, String userId) {
 		GroupMessage message = groupMessageRepository.findById(messageId)
 				.orElseThrow(() -> new NoSuchElementException("Message not found"));
@@ -254,7 +263,10 @@ public class GroupServiceImpl implements GroupService {
 	}
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "Message", allEntries = true) })
+
 	public boolean addMemberToGroup(String groupId, String memberId, String adminId) {
 		Group group = groupRepository.findById(groupId)
 				.orElseThrow(() -> new NoSuchElementException("Group not found"));
@@ -302,7 +314,10 @@ public class GroupServiceImpl implements GroupService {
 	}
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "Message", allEntries = true) })
+
 	public Group updateGroup(String groupId, Group group, String userId) {
 
 		if (groupId == null | group == null || userId == null) {
@@ -373,8 +388,9 @@ public class GroupServiceImpl implements GroupService {
 
 	@Override
 	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
-	// @CacheEvict(value = "GroupChat", allEntries = true)
-	})
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "Message", allEntries = true) })
+
 	public boolean deleteGroup(String groupId, String userId) {
 
 		if (userId == null || groupId == null) {
@@ -514,7 +530,10 @@ public class GroupServiceImpl implements GroupService {
 	}
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "Message", allEntries = true) })
+
 	public boolean removeMemberFromGroup(String groupId, String memberId, String adminId) {
 
 		if (groupId == null || memberId == null || adminId == null) {
@@ -564,7 +583,10 @@ public class GroupServiceImpl implements GroupService {
 	}
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "Message", allEntries = true) })
+
 	public GroupMessage editGroupMessage(String messageId, String newContent, String userId) {
 
 		if (messageId == null || newContent == null || userId == null) {
@@ -611,7 +633,10 @@ public class GroupServiceImpl implements GroupService {
 	}
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "ReadableChat", allEntries = true),
+			@CacheEvict(value = "Message", allEntries = true) })
+
 	public boolean deleteGroupMessage(String messageId, String userId) {
 
 		if (messageId == null || userId == null) {
