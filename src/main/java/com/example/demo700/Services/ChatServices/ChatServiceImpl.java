@@ -574,19 +574,19 @@ public class ChatServiceImpl implements ChatService {
 			response.setId(i.getId());
 			response.setLastMessage(i.getContent());
 			response.setTimeStamp(i.getTimeStamp());
-			
+
 			try {
-			
-			response.setTitle(userMap
-					.get(i.getReceiver() != null && i.getReceiver().equals(userId) ? i.getSender() : i.getReceiver())
-					.getName());
-			
-			} catch(Exception e) {
-				
+
+				response.setTitle(userMap.get(
+						i.getReceiver() != null && i.getReceiver().equals(userId) ? i.getSender() : i.getReceiver())
+						.getName());
+
+			} catch (Exception e) {
+
 				System.out.println(e.getMessage());
-				
+
 			}
-			
+
 			response.setRead(readChatMap.containsKey(i.getId()) && readChatMap.get(i.getId()).isRead());
 			response.setOtherUserIdOrGroupId(
 					userMap.get(i.getReceiver().equals(userId) ? i.getSender() : i.getReceiver()).getId());
