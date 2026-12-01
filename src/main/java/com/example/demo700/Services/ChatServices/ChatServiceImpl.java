@@ -589,7 +589,7 @@ public class ChatServiceImpl implements ChatService {
 
 			response.setRead(readChatMap.containsKey(i.getId()) && readChatMap.get(i.getId()).isRead());
 			response.setOtherUserIdOrGroupId(
-					userMap.get(i.getReceiver().equals(userId) ? i.getSender() : i.getReceiver()).getId());
+					userMap.get(i.getReceiver() != null && i.getReceiver().equals(userId) ? i.getSender() : i.getReceiver()).getId());
 			response.setType("Chat");
 
 			responses.add(response);
