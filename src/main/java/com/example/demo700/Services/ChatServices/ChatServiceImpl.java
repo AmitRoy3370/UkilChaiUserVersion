@@ -46,10 +46,10 @@ public class ChatServiceImpl implements ChatService {
 
 	@Autowired
 	private ChatMessageRepository chatMessageRepository;
-	
+
 	@Autowired
 	private GroupRepository groupRepository;
-	
+
 	@Autowired
 	private GroupMessageRepository groupMessageRepository;
 
@@ -79,7 +79,7 @@ public class ChatServiceImpl implements ChatService {
 	@Override
 	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
 			@CacheEvict(value = "ReadableChat", allEntries = true),
-			@CacheEvict(value = "ChatGroup", allEntries = true)})
+			@CacheEvict(value = "ChatGroup", allEntries = true) })
 
 	public ChatMessage saveMessage(ChatMessage message) {
 
@@ -161,7 +161,7 @@ public class ChatServiceImpl implements ChatService {
 	@Override
 	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
 			@CacheEvict(value = "ReadableChat", allEntries = true),
-			@CacheEvict(value = "ChatGroup", allEntries = true)})
+			@CacheEvict(value = "ChatGroup", allEntries = true) })
 
 	public boolean deleteChatMessage(String sender, String receiver, String chatId) {
 
@@ -220,7 +220,7 @@ public class ChatServiceImpl implements ChatService {
 	@Override
 	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
 			@CacheEvict(value = "ReadableChat", allEntries = true),
-			@CacheEvict(value = "ChatGroup", allEntries = true)})
+			@CacheEvict(value = "ChatGroup", allEntries = true) })
 
 	public ChatMessage editChatMessage(String sender, String chatId, String newContent) {
 
@@ -239,7 +239,7 @@ public class ChatServiceImpl implements ChatService {
 
 		// Update message
 		message.setContent(newContent);
-		//message.setTimeStamp(Instant.now()); // update timestamp for last edit
+		// message.setTimeStamp(Instant.now()); // update timestamp for last edit
 
 		ChatMessage updated = chatMessageRepository.save(message);
 
@@ -574,9 +574,12 @@ public class ChatServiceImpl implements ChatService {
 			response.setId(i.getId());
 			response.setLastMessage(i.getContent());
 			response.setTimeStamp(i.getTimeStamp());
-			response.setTitle(userMap.get(i.getReceiver().equals(userId) ? i.getSender() : i.getReceiver()).getName());
+			response.setTitle(userMap
+					.get(i.getReceiver() != null && i.getReceiver().equals(userId) ? i.getSender() : i.getReceiver())
+					.getName());
 			response.setRead(readChatMap.containsKey(i.getId()) && readChatMap.get(i.getId()).isRead());
-			response.setOtherUserIdOrGroupId(userMap.get(i.getReceiver().equals(userId) ? i.getSender() : i.getReceiver()).getId());
+			response.setOtherUserIdOrGroupId(
+					userMap.get(i.getReceiver().equals(userId) ? i.getSender() : i.getReceiver()).getId());
 			response.setType("Chat");
 
 			responses.add(response);
@@ -613,7 +616,6 @@ public class ChatServiceImpl implements ChatService {
 
 	}
 
-	
 	private List<ChatResponse> getChatResponseFromListUser(String userId, List<User> allUsers) {
 
 		List<ChatResponse> responses = new ArrayList<>();
