@@ -6,8 +6,15 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.server.ServerHttpRequest;
+import org.springframework.messaging.Message;
+import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
+import org.springframework.messaging.simp.stomp.StompCommand;
+import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
+import org.springframework.messaging.support.ChannelInterceptor;
+import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.web.socket.WebSocketHandler;
+import org.springframework.web.socket.config.annotation.ChannelRegistration;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
@@ -31,13 +38,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void configureMessageBroker(MessageBrokerRegistry registry) {
         registry.enableSimpleBroker("/topic", "/queue");
         registry.setApplicationDestinationPrefixes("/app");
-        registry.setUserDestinationPrefix("/user");   // FIX 1
+        registry.setUserDestinationPrefix("/user");
     }
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
 
-        // SockJS endpoint — used by Flutter's StompConfig.sockJS
         registry.addEndpoint("/ws")
                 .setAllowedOriginPatterns("*")
                 .setHandshakeHandler(new DefaultHandshakeHandler() {
@@ -46,12 +52,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                                                        WebSocketHandler wsHandler,
                                                        Map<String, Object> attributes) {
                         String userId = extractUserIdFromHandshake(request);
-                        return userId != null ? () -> userId : null;    // FIX 2
+                        return userId != null ? () -> userId : null;
                     }
                 })
                 .withSockJS();
 
-        // Raw WebSocket endpoint — used by native WebSocket clients
         registry.addEndpoint("/ws")
                 .setAllowedOriginPatterns("*")
                 .setHandshakeHandler(new DefaultHandshakeHandler() {
@@ -64,7 +69,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     }
                 });
 
-        // Legacy endpoint kept for compatibility
         registry.addEndpoint("/websocket")
                 .setAllowedOriginPatterns("*")
                 .setHandshakeHandler(new DefaultHandshakeHandler() {
@@ -78,22 +82,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 });
     }
 
-    /**
-     * Reads the JWT from the handshake request (query string ?token=... or
-     * the Authorization header), extracts the username, and resolves the
-     * user's UUID.
-     *
-     * The Principal name MUST equal the same user id string that
-     * NotificationServiceImpl passes to convertAndSendToUser(userId, ...),
-     * which is the MongoDB _id (UUID), not the username.
-     */
     private String extractUserIdFromHandshake(ServerHttpRequest request) {
         try {
-            // 1. Try query parameter (?token=...)
             String token = UriComponentsBuilder.fromUri(request.getURI())
                     .build().getQueryParams().getFirst("token");
 
-            // 2. Fall back to the Authorization header
             if (token == null || token.isEmpty()) {
                 String auth = request.getHeaders().getFirst("Authorization");
                 if (auth != null && auth.startsWith("Bearer ")) {
@@ -102,18 +95,40 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             }
             if (token == null || token.isEmpty()) return null;
 
-            // 3. Decode the JWT
             String username = jwtUtil.extractUsername(token);
-
-            // 4. Resolve the UUID from the username.
-            //    findByNameIgnoreCase returns null if not found.
             User user = userRepository.findByNameIgnoreCase(username);
             return user != null ? user.getId() : null;
 
         } catch (Exception e) {
-            // On any failure, return null. The connection still works but
-            // convertAndSendToUser will silently drop user-addressed messages.
             return null;
         }
+    }
+
+    @Override
+    public void configureClientInboundChannel(ChannelRegistration registration) {
+        registration.interceptors(new ChannelInterceptor() {
+            @Override
+            public Message<?> preSend(Message<?> message, MessageChannel channel) {
+                StompHeaderAccessor accessor =
+                        MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+                if (accessor != null
+                        && StompCommand.CONNECT.equals(accessor.getCommand())) {
+                    String auth = accessor.getFirstNativeHeader("Authorization");
+                    if (auth != null && auth.startsWith("Bearer ")) {
+                        String token = auth.substring(7);
+                        try {
+                            String username = jwtUtil.extractUsername(token);
+                            User user = userRepository.findByNameIgnoreCase(username);
+                            if (user != null) {
+                                accessor.setUser(() -> user.getId());
+                            }
+                        } catch (Exception e) {
+                            // leave principal unset
+                        }
+                    }
+                }
+                return message;
+            }
+        });
     }
 }

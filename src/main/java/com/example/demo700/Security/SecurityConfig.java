@@ -15,54 +15,69 @@ import org.springframework.web.multipart.support.MultipartFilter;
 @Configuration
 public class SecurityConfig {
 
-	private final JwtFilter jwtFilter;
+    private final JwtFilter jwtFilter;
 
-	@Autowired
-	private RateLimitingFilter rateLimitingFilter;
-	
-	public SecurityConfig(JwtFilter jwtFilter) {
-		this.jwtFilter = jwtFilter;
-	}
+    @Autowired
+    private RateLimitingFilter rateLimitingFilter;
 
-	@Bean
-	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityConfig(JwtFilter jwtFilter) {
+        this.jwtFilter = jwtFilter;
+    }
 
-		http
-				// 🔴 CSRF off (API based app)
-				.csrf(csrf -> csrf.disable())
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
-				// 🔴 Enable CORS
-				.cors(cors -> {
-				})
+        http
+                // 🔴 CSRF off (API based app)
+                .csrf(csrf -> csrf.disable())
 
-				// 🔴 Stateless session (JWT)
-				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // 🔴 Enable CORS
+                .cors(cors -> {
+                })
 
-				// 🔴 Authorization rules
-				.authorizeHttpRequests(auth -> auth
-						// ✅ VERY IMPORTANT for Flutter Web
-						.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // 🔴 Stateless session (JWT)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-						// ✅ Public APIs
-						.requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/login/phone", "/api/auth/login/email").permitAll()
-						.requestMatchers(HttpMethod.GET, "/**").permitAll()
+                // 🔴 Authorization rules
+                .authorizeHttpRequests(auth -> auth
+                        // ✅ VERY IMPORTANT for Flutter Web
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-						// 🔐 Everything else needs JWT
-						.anyRequest().authenticated())
+                        // ✅ NEW: WebSocket handshake must be unauthenticated.
+                        //
+                        //    Why: SockJS initiates the connection with a plain
+                        //    HTTP GET /ws/info (and /ws/{server}/{session}/websocket).
+                        //    The browser cannot attach an Authorization header to
+                        //    that request — that's a browser security rule, not a
+                        //    Spring one.
+                        //
+                        //    Auth still happens — it just moves from the HTTP
+                        //    handshake to the STOMP CONNECT frame, where the
+                        //    client sends `Authorization: Bearer <jwt>` via
+                        //    stompConnectHeaders. The interceptor in
+                        //    WebSocketConfig.configureClientInboundChannel reads
+                        //    it and sets accessor.setUser(...).
+                        .requestMatchers("/ws", "/ws/**", "/websocket", "/websocket/**").permitAll()
 
-				// 🔴 Add JWT filter
-				.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-				.addFilterAfter(rateLimitingFilter, JwtFilter.class);
+                        // ✅ Public APIs
+                        .requestMatchers("/api/auth/register", "/api/auth/login",
+                                         "/api/auth/login/phone", "/api/auth/login/email").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/**").permitAll()
 
-		return http.build();
-	}
+                        // 🔐 Everything else needs JWT
+                        .anyRequest().authenticated())
 
-	@Bean
-	public FilterRegistrationBean<MultipartFilter> multipartFilter() {
-		FilterRegistrationBean<MultipartFilter> registrationBean = new FilterRegistrationBean<>();
-		registrationBean.setFilter(new MultipartFilter());
+                // 🔴 Add JWT filter
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(rateLimitingFilter, JwtFilter.class);
 
-		return registrationBean;
-	}
+        return http.build();
+    }
 
+    @Bean
+    public FilterRegistrationBean<MultipartFilter> multipartFilter() {
+        FilterRegistrationBean<MultipartFilter> registrationBean = new FilterRegistrationBean<>();
+        registrationBean.setFilter(new MultipartFilter());
+        return registrationBean;
+    }
 }
