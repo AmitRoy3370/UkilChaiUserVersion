@@ -1,51 +1,67 @@
-package com.example.demo700.Security;
-
-import org.springframework.context.annotation.Configuration;
-import org.springframework.messaging.simp.config.MessageBrokerRegistry;
-import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
-import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
-import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
-
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
-	@Override
-	public void registerStompEndpoints(StompEndpointRegistry registry) {
-		// SockJS endpoint
-		registry.addEndpoint("/ws").setAllowedOriginPatterns("*").withSockJS();
+    @Autowired
+    private JwtUtil jwtUtil;   // or however you decode the token
 
-		// Pure WebSocket endpoint
-		registry.addEndpoint("/ws").setAllowedOriginPatterns("*");
+    @Override
+    public void configureMessageBroker(MessageBrokerRegistry registry) {
+        registry.enableSimpleBroker("/topic", "/queue");
+        registry.setApplicationDestinationPrefixes("/app");
+        registry.setUserDestinationPrefix("/user");   // ✅ FIX 1
+    }
 
-		// Additional endpoint for better compatibility
-		registry.addEndpoint("/websocket").setAllowedOriginPatterns("*");
-	}
+    @Override
+    public void registerStompEndpoints(StompEndpointRegistry registry) {
 
-	/*
-	 * @Override public void configureMessageBroker(MessageBrokerRegistry registry)
-	 * { registry.enableSimpleBroker("/queue", "/topic", "/user");
-	 * registry.setApplicationDestinationPrefixes("/app");
-	 * registry.setUserDestinationPrefix("/user"); }
-	 */
+        registry.addEndpoint("/ws")
+                .setAllowedOriginPatterns("*")
+                .setHandshakeHandler(new DefaultHandshakeHandler() {
+                    @Override
+                    protected Principal determineUser(ServerHttpRequest request,
+                                                       WebSocketHandler wsHandler,
+                                                       Map<String, Object> attributes) {
+                        String userId = extractUserIdFromHandshake(request);
+                        return userId != null ? () -> userId : null;    // ✅ FIX 2
+                    }
+                })
+                .withSockJS();
 
-	@Override
-	public void configureMessageBroker(MessageBrokerRegistry registry) {
+        registry.addEndpoint("/ws")
+                .setAllowedOriginPatterns("*")
+                .setHandshakeHandler(new DefaultHandshakeHandler() {
+                    @Override
+                    protected Principal determineUser(ServerHttpRequest request,
+                                                       WebSocketHandler wsHandler,
+                                                       Map<String, Object> attributes) {
+                        String userId = extractUserIdFromHandshake(request);
+                        return userId != null ? () -> userId : null;
+                    }
+                });
+    }
 
-		registry.enableSimpleBroker(
+    private String extractUserIdFromHandshake(ServerHttpRequest request) {
+        try {
+            // JWT arrives as ?token=... on SockJS handshake (or Authorization header)
+            String token = UriComponentsBuilder.fromUri(request.getURI())
+                    .build().getQueryParams().getFirst("token");
+            if (token == null) {
+                String auth = request.getHeaders().getFirst("Authorization");
+                if (auth != null && auth.startsWith("Bearer ")) {
+                    token = auth.substring(7);
+                }
+            }
+            if (token == null || token.isEmpty()) return null;
 
-				"/topic",
-
-				"/queue"
-
-		);
-
-		registry.setApplicationDestinationPrefixes(
-
-				"/app"
-
-		);
-
-	}
-
+            // Must return the UUID, not the username.
+            String username = jwtUtil.extractUsername(token);   // "Amit Roy"
+            // Look up the user's UUID by username:
+            return userRepository.findByName(username)
+                    .map(User::getId)
+                    .orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
 }
