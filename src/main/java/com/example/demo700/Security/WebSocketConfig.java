@@ -116,7 +116,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             //      passes to convertAndSendToUser (that's the string we need).
             String username = jwtUtil.extractUsername(token);
 
-            return userRepository.findByName(username)
+            return userRepository.findByNameIgnoreCase(username)
                     .map(User::getId)
                     .orElse(null);
 
