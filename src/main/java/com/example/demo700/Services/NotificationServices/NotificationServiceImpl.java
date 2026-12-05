@@ -64,7 +64,9 @@ public class NotificationServiceImpl implements NotificationService {
 		notification.setParams(params);
 		notificationRepository.save(notification);
 
-		messagingTemplate.convertAndSendToUser(userId, "/queue/notifications", notification);
+		System.out.println("🚀 Pushing notification to userId = " + userId);
+        messagingTemplate.convertAndSendToUser(userId, "/queue/notifications", notification);
+        System.out.println("🚀 Push call completed");
 
 	}
 
