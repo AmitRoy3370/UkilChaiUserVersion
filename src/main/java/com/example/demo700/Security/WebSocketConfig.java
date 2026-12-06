@@ -44,28 +44,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
 
-        // ✅ SINGLE registration for /ws — SockJS transport.
-        //    Flutter uses StompConfig.sockJS, so this is the endpoint it hits.
-        //    Registering /ws a second time (without .withSockJS()) causes Spring
-        //    to overwrite the handler, and convertAndSendToUser(uuid, ...) then
-        //    silently drops messages because the user session registry can't
-        //    map the Principal to the active SockJS session.
+        // ✅ RAW WEBSOCKET ONLY
+        // Both your chat (GroupChatWebSocket) and notifications (NotificationService)
+        // now use raw WebSocket connections to this endpoint.
         registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns("*")
-                .setHandshakeHandler(new DefaultHandshakeHandler() {
-                    @Override
-                    protected Principal determineUser(ServerHttpRequest request,
-                                                       WebSocketHandler wsHandler,
-                                                       Map<String, Object> attributes) {
-                        String userId = extractUserIdFromHandshake(request);
-                        return userId != null ? () -> userId : null;
-                    }
-                })
-                .withSockJS();
-
-        // ✅ Legacy endpoint, kept for backward compatibility.
-        //    No SockJS, no duplicate of /ws.
-        registry.addEndpoint("/websocket")
                 .setAllowedOriginPatterns("*")
                 .setHandshakeHandler(new DefaultHandshakeHandler() {
                     @Override
@@ -116,23 +98,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                             String username = jwtUtil.extractUsername(token);
                             User user = userRepository.findByNameIgnoreCase(username);
                             if (user != null) {
-                                // Principal.getName() == user UUID, so
-                                // convertAndSendToUser(uuid, "/queue/notifications", ...)
-                                // will route to this session.
                                 accessor.setUser(() -> user.getId());
-                                System.out.println(
-                                        "🔑 [interceptor] principal set to = " + user.getId());
-                            } else {
-                                System.out.println(
-                                        "🔑 [interceptor] user lookup returned null for "
-                                                + username);
+                                System.out.println("🔑 [interceptor] principal set to = " + user.getId());
                             }
                         } catch (Exception e) {
                             System.out.println("🔑 [interceptor] error: " + e.getMessage());
                         }
-                    } else {
-                        System.out.println(
-                                "🔑 [interceptor] CONNECT has no Authorization header");
                     }
                 }
                 return message;
