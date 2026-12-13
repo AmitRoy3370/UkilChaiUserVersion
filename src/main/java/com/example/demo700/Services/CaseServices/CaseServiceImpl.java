@@ -66,7 +66,19 @@ public class CaseServiceImpl implements CaseService {
 	private static final String cacheValue = "Case";
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "AdvocateRating", allEntries = true),
+			@CacheEvict(value = "ClientFeedback", allEntries = true),
+			@CacheEvict(value = "PostReaction", allEntries = true),
+			@CacheEvict(value = "AppealHearing", allEntries = true),
+			@CacheEvict(value = "CaseAppeal", allEntries = true), @CacheEvict(value = "CaseClose", allEntries = true),
+			@CacheEvict(value = "CaseJudgement", allEntries = true),
+			@CacheEvict(value = "CaseComments", allEntries = true),
+			// @CacheEvict(value = "Case", allEntries = true),
+			@CacheEvict(value = "CaseTracking", allEntries = true),
+			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
+			@CacheEvict(value = "ReadStatus", allEntries = true),
+			@CacheEvict(value = "PaymentDetails", allEntries = true) })
 	public Case updateCase(Case acceptedCase, String userId, String caseRequestId, MultipartFile[] files) {
 
 		if (caseRequestId == null || userId == null || acceptedCase == null) {
@@ -452,6 +464,7 @@ public class CaseServiceImpl implements CaseService {
 			@CacheEvict(value = "AppealHearing", allEntries = true),
 			@CacheEvict(value = "CaseAppeal", allEntries = true), @CacheEvict(value = "CaseClose", allEntries = true),
 			@CacheEvict(value = "CaseJudgement", allEntries = true),
+			@CacheEvict(value = "CaseComments", allEntries = true),
 			// @CacheEvict(value = "Case", allEntries = true),
 			@CacheEvict(value = "CaseTracking", allEntries = true),
 			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),

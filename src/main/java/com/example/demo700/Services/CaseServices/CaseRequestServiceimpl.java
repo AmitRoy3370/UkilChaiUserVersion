@@ -569,10 +569,12 @@ public class CaseRequestServiceimpl implements CaseRequestService {
 			@CacheEvict(value = "CaseClose", allEntries = true),
 			@CacheEvict(value = "CaseJudgement", allEntries = true),
 			@CacheEvict(value = "Case", allEntries = true),
+			@CacheEvict(value = "CaseComments", allEntries = true),
 			@CacheEvict(value = "CaseTracking", allEntries = true),
 			@CacheEvict(value = "DocumentDraft", allEntries = true),
 			@CacheEvict(value = "Hearing", allEntries = true),
 			@CacheEvict(value = "ReadStatus", allEntries = true),
+			@CacheEvict(value = "PaymentDetails", allEntries = true)
 			})
 	public boolean removeCaseRequest(String caseRequestId, String userId) {
 
@@ -639,6 +641,7 @@ public class CaseRequestServiceimpl implements CaseRequestService {
 			@CacheEvict(value = "CaseClose", allEntries = true),
 			@CacheEvict(value = "CaseJudgement", allEntries = true),
 			@CacheEvict(value = "Case", allEntries = true),
+			@CacheEvict(value = "CaseComments", allEntries = true),
 			@CacheEvict(value = "CaseTracking", allEntries = true),
 			@CacheEvict(value = "DocumentDraft", allEntries = true),
 			@CacheEvict(value = "Hearing", allEntries = true),

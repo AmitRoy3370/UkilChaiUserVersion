@@ -73,7 +73,19 @@ public class CaseTrackingServiceImpl implements CaseTrackingService {
 	private static final String cacheValue = "CaseTracking";
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "AdvocateRating", allEntries = true),
+			@CacheEvict(value = "ClientFeedback", allEntries = true),
+			@CacheEvict(value = "PostReaction", allEntries = true),
+			@CacheEvict(value = "AppealHearing", allEntries = true),
+			@CacheEvict(value = "CaseAppeal", allEntries = true), @CacheEvict(value = "CaseClose", allEntries = true),
+			@CacheEvict(value = "CaseJudgement", allEntries = true),
+			@CacheEvict(value = "CaseComments", allEntries = true),
+			// @CacheEvict(value = "Case", allEntries = true),
+			@CacheEvict(value = "Case", allEntries = true),
+			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
+			@CacheEvict(value = "ReadStatus", allEntries = true),
+			@CacheEvict(value = "PaymentDetails", allEntries = true) })
 	public CaseTracking addCaseTracking(CaseTracking caseTracking, String userId) {
 
 		if (caseTracking == null || userId == null) {
@@ -217,7 +229,19 @@ public class CaseTrackingServiceImpl implements CaseTrackingService {
 	}
 
 	@Override
-	@CacheEvict(value = cacheValue, allEntries = true)
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
+			@CacheEvict(value = "AdvocateRating", allEntries = true),
+			@CacheEvict(value = "ClientFeedback", allEntries = true),
+			@CacheEvict(value = "PostReaction", allEntries = true),
+			@CacheEvict(value = "AppealHearing", allEntries = true),
+			@CacheEvict(value = "CaseAppeal", allEntries = true), @CacheEvict(value = "CaseClose", allEntries = true),
+			@CacheEvict(value = "CaseJudgement", allEntries = true),
+			@CacheEvict(value = "CaseComments", allEntries = true),
+			// @CacheEvict(value = "Case", allEntries = true),
+			@CacheEvict(value = "Case", allEntries = true),
+			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
+			@CacheEvict(value = "ReadStatus", allEntries = true),
+			@CacheEvict(value = "PaymentDetails", allEntries = true) })
 	public CaseTracking updateCaseTracking(CaseTracking caseTracking, String userId, String id) {
 
 		if (caseTracking == null || userId == null || id == null) {
@@ -762,8 +786,10 @@ public class CaseTrackingServiceImpl implements CaseTrackingService {
 			@CacheEvict(value = "PostReaction", allEntries = true),
 			@CacheEvict(value = "AppealHearing", allEntries = true),
 			@CacheEvict(value = "CaseAppeal", allEntries = true), @CacheEvict(value = "CaseClose", allEntries = true),
-			@CacheEvict(value = "CaseJudgement", allEntries = true), @CacheEvict(value = "Case", allEntries = true),
-			// @CacheEvict(value = "CaseTracking", allEntries = true),
+			@CacheEvict(value = "CaseJudgement", allEntries = true),
+			@CacheEvict(value = "CaseComments", allEntries = true),
+			// @CacheEvict(value = "Case", allEntries = true),
+			@CacheEvict(value = "CaseTracking", allEntries = true),
 			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
 			@CacheEvict(value = "ReadStatus", allEntries = true),
 			@CacheEvict(value = "PaymentDetails", allEntries = true) })

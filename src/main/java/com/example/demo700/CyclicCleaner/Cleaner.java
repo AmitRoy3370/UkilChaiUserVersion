@@ -24,6 +24,7 @@ import com.example.demo700.Model.CaseModels.AppealCase;
 import com.example.demo700.Model.CaseModels.AppealHearings;
 import com.example.demo700.Model.CaseModels.Case;
 import com.example.demo700.Model.CaseModels.CaseClose;
+import com.example.demo700.Model.CaseModels.CaseComments;
 import com.example.demo700.Model.CaseModels.CaseJudgment;
 import com.example.demo700.Model.CaseModels.CaseRequest;
 import com.example.demo700.Model.CaseModels.CaseTracking;
@@ -87,6 +88,7 @@ import com.example.demo700.Repositories.AdvocateRepositories.PostRepository;
 import com.example.demo700.Repositories.CaseRepositories.AppealHearingRepository;
 import com.example.demo700.Repositories.CaseRepositories.CaseAppealRepository;
 import com.example.demo700.Repositories.CaseRepositories.CaseCloseRepository;
+import com.example.demo700.Repositories.CaseRepositories.CaseCommentRepository;
 import com.example.demo700.Repositories.CaseRepositories.CaseJudgementRepository;
 import com.example.demo700.Repositories.CaseRepositories.CaseRepository;
 import com.example.demo700.Repositories.CaseRepositories.CaseRequestRepository;
@@ -339,6 +341,9 @@ public class Cleaner {
 
 	@Autowired
 	private RJSCPaymentRepository rjscPaymentRepository;
+
+	@Autowired
+	private CaseCommentRepository caseCommentRepository;
 
 	public void removeUser(String userId) {
 
@@ -1038,7 +1043,7 @@ public class Cleaner {
 				} catch (Exception e) {
 
 				}
-				
+
 				try {
 
 					AdvocateDocumentsJoinRequest workingExperience = advocateDocumentsInJoinRequestRepository
@@ -1737,6 +1742,24 @@ public class Cleaner {
 				caseRepository.deleteById(caseId);
 
 				if (count != caseRepository.count()) {
+
+					try {
+
+						List<CaseComments> list = caseCommentRepository.findByCaseId(caseId);
+
+						if (!list.isEmpty()) {
+
+							List<String> ids = list.stream().map(CaseComments::getId).collect(Collectors.toList());
+
+							caseCommentRepository.deleteAllById(ids);
+
+						}
+
+					} catch (Exception e) {
+
+						System.out.println(e.getMessage());
+
+					}
 
 					if (acceptedCase.getAttachmentsId() != null) {
 
@@ -3699,6 +3722,34 @@ public class Cleaner {
 			}
 
 		} catch (Exception e) {
+
+		}
+
+	}
+
+	public void removeCaseComment(String id) {
+
+		try {
+
+			CaseComments comments = caseCommentRepository.findById(id).get();
+
+			if (comments == null) {
+
+				throw new Exception();
+
+			}
+
+			long count = caseCommentRepository.count();
+
+			caseCommentRepository.deleteById(id);
+
+			if (count != caseCommentRepository.count()) {
+
+			}
+
+		} catch (Exception e) {
+
+			System.out.println(e.getMessage());
 
 		}
 
