@@ -94,8 +94,6 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 
 			}
 
-			isAdvocate = true;
-
 		} catch (Exception e) {
 
 			System.out.println(e.getMessage());
@@ -115,6 +113,7 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 			}
 
 			isUser = acceptedCase.getUserId().equals(userId);
+			isAdvocate = acceptedCase.getAdvocateId().equals(advocate.getId());
 
 		} catch (Exception e) {
 
@@ -217,8 +216,6 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 
 			}
 
-			isAdvocate = true;
-
 		} catch (Exception e) {
 
 			System.out.println(e.getMessage());
@@ -238,6 +235,7 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 			}
 
 			isUser = acceptedCase.getUserId().equals(userId);
+			isAdvocate = acceptedCase.getAdvocateId().equals(advocate.getId());
 
 		} catch (Exception e) {
 
@@ -251,6 +249,8 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 
 		}
 
+		caseComments.setId(id);
+		
 		caseComments = caseCommentRepository.save(caseComments);
 
 		if (caseComments == null) {
