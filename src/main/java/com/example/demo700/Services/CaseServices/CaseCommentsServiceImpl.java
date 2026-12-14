@@ -113,7 +113,7 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 			}
 
 			isUser = acceptedCase.getUserId().equals(userId);
-			isAdvocate = acceptedCase.getAdvocateId().equals(advocate.getId());
+			isAdvocate = advocate != null && acceptedCase.getAdvocateId().equals(advocate.getId());
 
 		} catch (Exception e) {
 
@@ -235,7 +235,7 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 			}
 
 			isUser = acceptedCase.getUserId().equals(userId);
-			isAdvocate = acceptedCase.getAdvocateId().equals(advocate.getId());
+			isAdvocate = advocate != null && acceptedCase.getAdvocateId().equals(advocate.getId());
 
 		} catch (Exception e) {
 
