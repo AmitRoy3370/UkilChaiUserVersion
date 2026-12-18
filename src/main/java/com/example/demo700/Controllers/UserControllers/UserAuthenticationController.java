@@ -17,6 +17,8 @@ import com.example.demo700.DTOFiles.LoginRequest;
 import com.example.demo700.Model.UserModels.User;
 import com.example.demo700.Services.UserServices.UserService;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 @RestController
 @RequestMapping("/api/auth")
 public class UserAuthenticationController {
@@ -28,7 +30,11 @@ public class UserAuthenticationController {
 	public ResponseEntity<?> addUser(@RequestPart("name") String name, @RequestPart("password") String password,
 			@RequestPart("profileImageId") String profileImageId,
 			@RequestPart(value = "file", required = false) MultipartFile file,
-			@RequestPart(value = "FullName", required = false) String fullName) {
+			@RequestPart(value = "FullName", required = false) String fullName, HttpServletRequest request) {
+
+		String userAgent = request.getHeader("User-Agent");
+		String clientHintPlatform = request.getHeader("Sec-CH-UA-Platform"); // e.g., "\"Android\"", "\"Windows\""
+		String clientIp = extractClientIp(request);
 
 		try {
 
@@ -44,7 +50,7 @@ public class UserAuthenticationController {
 
 			}
 
-			JwtResponse jwtResponse = userService.addUser(user, file);
+			JwtResponse jwtResponse = userService.addUser(user, file, userAgent, clientHintPlatform, clientIp);
 
 			if (jwtResponse == null) {
 				return ResponseEntity.status(500).body("User could not be added.");
@@ -58,11 +64,15 @@ public class UserAuthenticationController {
 	}
 
 	@PostMapping("/login")
-	public ResponseEntity<?> logIn(@RequestBody LoginRequest loginRequest) {
+	public ResponseEntity<?> logIn(@RequestBody LoginRequest loginRequest, HttpServletRequest request) {
 
 		try {
 
-			JwtResponse jwtResponse = userService.LogIn(loginRequest);
+			String userAgent = request.getHeader("User-Agent");
+			String clientHintPlatform = request.getHeader("Sec-CH-UA-Platform"); // e.g., "\"Android\"", "\"Windows\""
+			String clientIp = extractClientIp(request);
+
+			JwtResponse jwtResponse = userService.LogIn(loginRequest, userAgent, clientHintPlatform, clientIp);
 
 			if (jwtResponse == null) {
 
@@ -78,14 +88,34 @@ public class UserAuthenticationController {
 
 		}
 
+	}
+
+	private String extractClientIp(HttpServletRequest request) {
+		// If behind Cloudflare/Nginx, prefer CF-Connecting-IP or X-Forwarded-For
+		// (validated at proxy)
+		String cfIp = request.getHeader("CF-Connecting-IP");
+		if (cfIp != null && !cfIp.isBlank()) {
+			return cfIp.trim();
+		}
+		String xff = request.getHeader("X-Forwarded-For");
+		if (xff != null && !xff.isBlank()) {
+			return xff.split(",")[0].trim();
+		}
+		return request.getRemoteAddr();
 	}
 
 	@PostMapping("/login/email")
-	public ResponseEntity<?> logInWithEmail(@RequestParam String password, @RequestParam String email) {
+	public ResponseEntity<?> logInWithEmail(@RequestParam String password, @RequestParam String email,
+			HttpServletRequest request) {
 
 		try {
 
-			JwtResponse jwtResponse = userService.logInWithEmail(password, email);
+			String userAgent = request.getHeader("User-Agent");
+			String clientHintPlatform = request.getHeader("Sec-CH-UA-Platform"); // e.g., "\"Android\"", "\"Windows\""
+			String clientIp = extractClientIp(request);
+
+			JwtResponse jwtResponse = userService.logInWithEmail(password, email, userAgent, clientHintPlatform,
+					clientIp);
 
 			if (jwtResponse == null) {
 
@@ -102,13 +132,19 @@ public class UserAuthenticationController {
 		}
 
 	}
-	
+
 	@PostMapping("/login/phone")
-	public ResponseEntity<?> logInWithPhone(@RequestParam String password, @RequestParam String phone) {
+	public ResponseEntity<?> logInWithPhone(@RequestParam String password, @RequestParam String phone,
+			HttpServletRequest request) {
 
 		try {
 
-			JwtResponse jwtResponse = userService.longInWithPhone(password, phone);
+			String userAgent = request.getHeader("User-Agent");
+			String clientHintPlatform = request.getHeader("Sec-CH-UA-Platform"); // e.g., "\"Android\"", "\"Windows\""
+			String clientIp = extractClientIp(request);
+
+			JwtResponse jwtResponse = userService.longInWithPhone(password, phone, userAgent, clientHintPlatform,
+					clientIp);
 
 			if (jwtResponse == null) {
 
@@ -125,5 +161,5 @@ public class UserAuthenticationController {
 		}
 
 	}
-	
+
 }

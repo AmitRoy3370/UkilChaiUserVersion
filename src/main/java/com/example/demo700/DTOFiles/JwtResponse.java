@@ -14,6 +14,8 @@ public class JwtResponse implements Serializable {
 	private String token;
 	private String type = "Bearer";
 	private String userId;
+	private String challengeId;
+	private String otp;
 
 	public JwtResponse(String token, String userId) {
 		super();
@@ -49,5 +51,24 @@ public class JwtResponse implements Serializable {
 		this.userId = userId;
 	}
 
-}
+	public String getChallengeId() {
+		return challengeId;
+	}
 
+	public void setChallengeId(String challengeId) {
+		this.challengeId = challengeId;
+	}
+
+	public String getOtp() {
+		return otp;
+	}
+
+	public void setOtp(String otp) {
+		this.otp = otp;
+	}
+
+	public static long getSerialversionuid() {
+		return serialVersionUID;
+	}
+
+}

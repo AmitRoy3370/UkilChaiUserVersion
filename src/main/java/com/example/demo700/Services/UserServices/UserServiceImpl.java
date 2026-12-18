@@ -20,6 +20,7 @@ import com.example.demo700.Repositories.AdminRepositories.CenterAdminRepository;
 import com.example.demo700.Repositories.UserRepositories.UserContactInfoRepository;
 import com.example.demo700.Repositories.UserRepositories.UserRepository;
 import com.example.demo700.Security.JwtUtil;
+import com.example.demo700.Services.MFAService;
 import com.example.demo700.Services.RedisService;
 
 @Service
@@ -46,13 +47,47 @@ public class UserServiceImpl implements UserService {
 	private ImageService imageService;
 
 	@Autowired
+	private MFAService mfaService;
+
+	@Autowired
 	private RedisService redisService;
 
 	private static final String cacheValue = "User";
 
+	public record DeviceInfo(String channel, String os, String client, String ip) {}
+
+	private DeviceInfo detectDevice(String userAgent, String secChPlatform, String ip) {
+	    String ua = userAgent == null ? "" : userAgent.toLowerCase();
+
+	    String os = "UNKNOWN";
+	    if (secChPlatform != null && !secChPlatform.isBlank()) {
+	        os = secChPlatform.replace("\"", "").trim();
+	    } else if (ua.contains("android")) {
+	        os = "Android";
+	    } else if (ua.contains("iphone") || ua.contains("ipad") || ua.contains("ios")) {
+	        os = "iOS";
+	    } else if (ua.contains("windows")) {
+	        os = "Windows";
+	    } else if (ua.contains("mac os") || ua.contains("macintosh")) {
+	        os = "macOS";
+	    } else if (ua.contains("linux")) {
+	        os = "Linux";
+	    }
+
+	    String channel;
+	    if (ua.contains("dart") || ua.contains("flutter") || ua.contains("okhttp") || ua.contains("android") || ua.contains("iphone")) {
+	        channel = "MOBILE";
+	    } else {
+	        channel = "WEB";
+	    }
+
+	    return new DeviceInfo(channel, os, userAgent == null ? "unknown" : userAgent, ip);
+	}
+
+	
 	@Override
 	@CacheEvict(value = cacheValue, allEntries = true)
-	public JwtResponse addUser(User user, MultipartFile file) {
+	public JwtResponse addUser(User user, MultipartFile file, String userAgent, String clientHintPlatform, String clientIp) {
 
 		if (user == null) {
 
@@ -127,7 +162,14 @@ public class UserServiceImpl implements UserService {
 		}
 
 		String token = jwtUtil.generateToken(user.getName());
-		return new JwtResponse(token, user.getId());
+		JwtResponse response = new JwtResponse(token, user.getId());
+
+		MFAService.IssuedChallenge challenege = mfaService.createChallenge(user.getId(), "WEB");
+
+		response.setChallengeId(challenege.challengeId());
+		response.setOtp(challenege.otp());
+
+		return response;
 
 	}
 
@@ -389,7 +431,7 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
-	public JwtResponse LogIn(LoginRequest loginRequest) {
+	public JwtResponse LogIn(LoginRequest loginRequest, String userAgent, String clientHintPlatform, String clientIp) {
 
 		if (loginRequest == null || loginRequest.getUserName() == null || loginRequest.getPassword() == null) {
 
@@ -421,7 +463,15 @@ public class UserServiceImpl implements UserService {
 			}
 
 			String token = jwtUtil.generateToken(user.getName());
-			return new JwtResponse(token, user.getId());
+			JwtResponse response = new JwtResponse(token, user.getId());
+
+			DeviceInfo device = detectDevice(userAgent, clientHintPlatform, clientIp);
+			MFAService.IssuedChallenge challenge = mfaService.createChallenge(user.getId(), device.channel());
+
+			response.setChallengeId(challenge.challengeId());
+			response.setOtp(challenge.otp());
+
+			return response;
 
 		} catch (Exception e) {
 
@@ -462,7 +512,8 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
-	public JwtResponse logInWithEmail(String password, String email) {
+	public JwtResponse logInWithEmail(String password, String email, String userAgent, String clientHintPlatform,
+			String clientIp) {
 
 		if (password == null || email == null) {
 
@@ -524,12 +575,21 @@ public class UserServiceImpl implements UserService {
 		}
 
 		String token = jwtUtil.generateToken(user.getName());
-		return new JwtResponse(token, user.getId());
+		JwtResponse response = new JwtResponse(token, user.getId());
+		
+		DeviceInfo device = detectDevice(userAgent, clientHintPlatform, clientIp);
+		MFAService.IssuedChallenge challenge = mfaService.createChallenge(user.getId(), device.channel());
+
+		response.setChallengeId(challenge.challengeId());
+		response.setOtp(challenge.otp());
+
+		return response;
+		
 	}
 
 	@Override
-	public JwtResponse longInWithPhone(String password, String phone) {
-
+	public JwtResponse longInWithPhone(String password, String phone, String userAgent, String clientHintPlatform,
+			String clientIp) {
 
 		if (password == null || phone == null) {
 
