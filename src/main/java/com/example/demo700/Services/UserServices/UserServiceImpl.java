@@ -651,7 +651,7 @@ public class UserServiceImpl implements UserService {
 		}
 
 		String token = jwtUtil.generateToken(user.getName());
-		String token = jwtUtil.generateToken(user.getName());
+
 		JwtResponse response = new JwtResponse(token, user.getId());
 
 		DeviceInfo device = detectDevice(userAgent, clientHintPlatform, clientIp);
