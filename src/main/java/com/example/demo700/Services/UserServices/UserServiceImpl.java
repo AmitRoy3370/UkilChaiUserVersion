@@ -84,7 +84,7 @@ public class UserServiceImpl implements UserService {
 	    return new DeviceInfo(channel, os, userAgent == null ? "unknown" : userAgent, ip);
 	}
 
-	
+
 	@Override
 	@CacheEvict(value = cacheValue, allEntries = true)
 	public JwtResponse addUser(User user, MultipartFile file, String userAgent, String clientHintPlatform, String clientIp) {
@@ -576,7 +576,7 @@ public class UserServiceImpl implements UserService {
 
 		String token = jwtUtil.generateToken(user.getName());
 		JwtResponse response = new JwtResponse(token, user.getId());
-		
+
 		DeviceInfo device = detectDevice(userAgent, clientHintPlatform, clientIp);
 		MFAService.IssuedChallenge challenge = mfaService.createChallenge(user.getId(), device.channel());
 
@@ -584,7 +584,7 @@ public class UserServiceImpl implements UserService {
 		response.setOtp(challenge.otp());
 
 		return response;
-		
+
 	}
 
 	@Override
@@ -651,7 +651,16 @@ public class UserServiceImpl implements UserService {
 		}
 
 		String token = jwtUtil.generateToken(user.getName());
-		return new JwtResponse(token, user.getId());
+		String token = jwtUtil.generateToken(user.getName());
+		JwtResponse response = new JwtResponse(token, user.getId());
+
+		DeviceInfo device = detectDevice(userAgent, clientHintPlatform, clientIp);
+		MFAService.IssuedChallenge challenge = mfaService.createChallenge(user.getId(), device.channel());
+
+		response.setChallengeId(challenge.challengeId());
+		response.setOtp(challenge.otp());
+
+		return response;
 	}
 
 }
