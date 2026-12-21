@@ -21,7 +21,7 @@ import com.example.demo700.Repositories.UserRepositories.UserContactInfoReposito
 import com.example.demo700.Repositories.UserRepositories.UserRepository;
 import com.example.demo700.Security.JwtUtil;
 import com.example.demo700.Services.MFAService;
-import com.example.demo700.Services.OtpDeliveryService;
+import com.example.demo700.Services.UserServices.OtpDeliveryService;
 import com.example.demo700.Services.RedisService;
 
 @Service
