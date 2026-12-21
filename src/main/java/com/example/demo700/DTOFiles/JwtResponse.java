@@ -7,15 +7,18 @@ import lombok.Data;
 @Data
 public class JwtResponse implements Serializable {
 
-	/**
-	 * 
-	 */
 	private static final long serialVersionUID = 10L;
+
 	private String token;
 	private String type = "Bearer";
 	private String userId;
 	private String challengeId;
 	private String otp;
+
+	// New 2FA fields
+	private Boolean mfaRequired;
+	private String channel;
+	private String target;
 
 	public JwtResponse(String token, String userId) {
 		super();
@@ -67,8 +70,31 @@ public class JwtResponse implements Serializable {
 		this.otp = otp;
 	}
 
+	public Boolean getMfaRequired() {
+		return mfaRequired;
+	}
+
+	public void setMfaRequired(Boolean mfaRequired) {
+		this.mfaRequired = mfaRequired;
+	}
+
+	public String getChannel() {
+		return channel;
+	}
+
+	public void setChannel(String channel) {
+		this.channel = channel;
+	}
+
+	public String getTarget() {
+		return target;
+	}
+
+	public void setTarget(String target) {
+		this.target = target;
+	}
+
 	public static long getSerialversionuid() {
 		return serialVersionUID;
 	}
-
 }
