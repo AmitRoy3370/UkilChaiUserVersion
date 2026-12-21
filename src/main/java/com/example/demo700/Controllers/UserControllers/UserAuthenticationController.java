@@ -162,4 +162,22 @@ public class UserAuthenticationController {
 
 	}
 
+	// UserAuthenticationController.java
+@PostMapping("/2fa/verify")
+public ResponseEntity<?> verify2FA(@RequestBody Map<String, String> body) {
+    String challengeId = body.get("challengeId");
+    String otp = body.get("otp");
+    if (challengeId == null || challengeId.isBlank() || otp == null || otp.isBlank()) {
+        return ResponseEntity.badRequest().body("challengeId and otp are required");
+    }
+    try {
+        String userId = mfaService.verifyAndConsumes(challengeId, otp.trim());
+        return ResponseEntity.ok(Map.of("userId", userId));
+    } catch (IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(e.getMessage());   // wrong code / expired
+    } catch (IllegalStateException e) {
+        return ResponseEntity.status(429).body(e.getMessage());    // >5 attempts
+    }
+}
+
 }

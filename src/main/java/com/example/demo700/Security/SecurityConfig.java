@@ -61,7 +61,7 @@ public class SecurityConfig {
 
                         // ✅ Public APIs
                         .requestMatchers("/api/auth/register", "/api/auth/login",
-                                         "/api/auth/login/phone", "/api/auth/login/email").permitAll()
+                                         "/api/auth/login/phone", "/api/auth/login/email", "/api/auth/2fa/verify").permitAll()
                         .requestMatchers(HttpMethod.GET, "/**").permitAll()
 
                         // 🔐 Everything else needs JWT

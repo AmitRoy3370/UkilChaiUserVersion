@@ -164,7 +164,9 @@ public class UserServiceImpl implements UserService {
 		String token = jwtUtil.generateToken(user.getName());
 		JwtResponse response = new JwtResponse(token, user.getId());
 
-		MFAService.IssuedChallenge challenege = mfaService.createChallenge(user.getId(), "WEB");
+		DeviceInfo device = detectDevice(userAgent, clientHintPlatform, clientIp);
+
+		MFAService.IssuedChallenge challenege = mfaService.createChallenge(user.getId(), device.channel());
 
 		response.setChallengeId(challenege.challengeId());
 		response.setOtp(challenege.otp());
