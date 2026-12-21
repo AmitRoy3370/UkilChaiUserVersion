@@ -1,4 +1,4 @@
-package com.example.demo700.Services;
+package com.example.demo700.Services.UserServices;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
