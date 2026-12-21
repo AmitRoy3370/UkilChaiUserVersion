@@ -18,7 +18,7 @@ import com.example.demo700.DTOFiles.JwtResponse;
 import com.example.demo700.DTOFiles.LoginRequest;
 import com.example.demo700.Model.UserModels.User;
 import com.example.demo700.Services.UserServices.UserService;
-
+import com.example.demo700.Services.MFAService;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
@@ -27,6 +27,9 @@ public class UserAuthenticationController {
 
 	@Autowired
 	private UserService userService;
+
+	@Autowired
+	private MFAService mfaService;
 
 	@PostMapping(value = "/register", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseEntity<?> addUser(@RequestPart("name") String name, @RequestPart("password") String password,
