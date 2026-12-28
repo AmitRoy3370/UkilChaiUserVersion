@@ -145,7 +145,7 @@ public class UserServiceImpl implements UserService {
 
 	        return;
 
-	        sent = otpDelivery.sendSms(destination, ch.challengeId(), ch.otp());
+	        //sent = otpDelivery.sendSms(destination, ch.challengeId(), ch.otp());
 	    }
 
 	    if (!sent) {
