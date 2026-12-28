@@ -142,6 +142,9 @@ public class UserServiceImpl implements UserService {
 	    if ("EMAIL".equals(channel)) {
 	        sent = otpDelivery.sendEmail(destination, ch.challengeId(), ch.otp());
 	    } else {
+
+	        return;
+
 	        sent = otpDelivery.sendSms(destination, ch.challengeId(), ch.otp());
 	    }
 
@@ -527,7 +530,7 @@ public class UserServiceImpl implements UserService {
 		JwtResponse response = new JwtResponse(token, user.getId());
 
 		// Send 2FA OTP to the phone the user logged in with
-		issueAndDeliverOtp(user, null, phone, response);
+		//issueAndDeliverOtp(user, null, phone, response);
 
 		return response;
 	}
