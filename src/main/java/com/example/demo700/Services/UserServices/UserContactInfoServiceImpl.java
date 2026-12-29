@@ -90,7 +90,7 @@ public class UserContactInfoServiceImpl implements UserContactInfoService {
 	    // If login was by username (no email/phone passed), look up contact info by userId
 	    if ((email == null || email.isBlank()) && (phone == null || phone.isBlank())) {
 	        try {
-	            UserContactInfo info = contactRepository.findByUserId(user.getId());
+	            UserContactInfo info = userContactInfoRepository.findByUserId(user.getId());
 	            if (info != null) {
 	                email = info.getEmail();
 	                phone = info.getPhone();
