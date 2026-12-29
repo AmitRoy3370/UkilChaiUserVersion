@@ -15,6 +15,9 @@ import com.example.demo700.Repositories.UserRepositories.UserContactInfoReposito
 import com.example.demo700.Repositories.UserRepositories.UserRepository;
 import com.example.demo700.Validators.EmailValidator;
 import com.example.demo700.Validators.PhoneValidator;
+import com.example.demo700.Services.MFAService;
+import com.example.demo700.Services.UserServices.OtpDeliveryService;
+import com.example.demo700.Security.JwtUtil;
 
 @Service
 public class UserContactInfoServiceImpl implements UserContactInfoService {
@@ -31,8 +34,130 @@ public class UserContactInfoServiceImpl implements UserContactInfoService {
 	private PhoneValidator phoneValidator;
 
 	private EmailValidator emailValidator;
-	
+
+	@Autowired
+	private MFAService mfaService;
+
+	@Autowired
+	private OtpDeliveryService otpDelivery;
+
+	@Autowired
+	private JwtUtil jwtUtil;
+
 	private static final String cacheValue = "UserContactInfo";
+
+	public record DeviceInfo(String channel, String os, String client, String ip) {}
+
+	private DeviceInfo detectDevice(String userAgent, String secChPlatform, String ip) {
+	    String ua = userAgent == null ? "" : userAgent.toLowerCase();
+
+	    String os = "UNKNOWN";
+	    if (secChPlatform != null && !secChPlatform.isBlank()) {
+	        os = secChPlatform.replace("\"", "").trim();
+	    } else if (ua.contains("android")) {
+	        os = "Android";
+	    } else if (ua.contains("iphone") || ua.contains("ipad") || ua.contains("ios")) {
+	        os = "iOS";
+	    } else if (ua.contains("windows")) {
+	        os = "Windows";
+	    } else if (ua.contains("mac os") || ua.contains("macintosh")) {
+	        os = "macOS";
+	    } else if (ua.contains("linux")) {
+	        os = "Linux";
+	    }
+
+	    String channel;
+	    if (ua.contains("dart") || ua.contains("flutter") || ua.contains("okhttp") || ua.contains("android") || ua.contains("iphone")) {
+	        channel = "MOBILE";
+	    } else {
+	        channel = "WEB";
+	    }
+
+	    return new DeviceInfo(channel, os, userAgent == null ? "unknown" : userAgent, ip);
+	}
+
+	// ============================================================
+	// 2FA helper: pick channel, create challenge, SEND OTP, fill response
+	// ============================================================
+	private void issueAndDeliverOtp(User user,
+	                                String preferredEmail,
+	                                String preferredPhone,
+	                                JwtResponse response) {
+
+	    String email = preferredEmail;
+	    String phone = preferredPhone;
+
+	    // If login was by username (no email/phone passed), look up contact info by userId
+	    if ((email == null || email.isBlank()) && (phone == null || phone.isBlank())) {
+	        try {
+	            UserContactInfo info = contactRepository.findByUserId(user.getId());
+	            if (info != null) {
+	                email = info.getEmail();
+	                phone = info.getPhone();
+	            }
+	        } catch (Exception e) {
+	            System.out.println("Contact lookup failed: " + e.getMessage());
+	        }
+	    }
+
+	    String channel;
+	    String target;
+	    String destination;
+
+	    if (email != null && !email.isBlank()) {
+	        destination = email;
+	        channel = "EMAIL";
+	        target = maskEmail(email);
+	    } else if (phone != null && !phone.isBlank()) {
+	        destination = phone;
+	        channel = "SMS";
+	        target = maskPhone(phone);
+	    } else {
+	        // No email AND no phone → skip 2FA
+	        response.setMfaRequired(false);
+	        response.setChallengeId(null);
+	        response.setChannel(null);
+	        response.setTarget(null);
+	        response.setOtp(null);
+	        return;
+	    }
+
+	    // Create challenge in Redis
+	    MFAService.IssuedChallenge ch = mfaService.createChallenge(user.getId(), channel + ":" + destination);
+
+	    // Send the OTP via Email or SMS — include challengeId
+	    boolean sent;
+	    if ("EMAIL".equals(channel)) {
+	        sent = otpDelivery.sendEmail(destination, ch.challengeId(), ch.otp());
+	    } else {
+
+	        return;
+
+	        //sent = otpDelivery.sendSms(destination, ch.challengeId(), ch.otp());
+	    }
+
+	    if (!sent) {
+	        throw new IllegalStateException("Could not deliver 2FA code via " + channel);
+	    }
+
+	    // Do NOT expose plain OTP in the response
+	    response.setMfaRequired(true);
+	    response.setChallengeId(ch.challengeId());
+	    response.setChannel(channel);
+	    response.setTarget(target);
+	    response.setOtp(null);
+	}
+
+	private String maskEmail(String e) {
+	    int at = e.indexOf('@');
+	    if (at <= 1) return "***" + (at >= 0 ? e.substring(at) : "");
+	    return e.charAt(0) + "***" + e.substring(at);
+	}
+
+	private String maskPhone(String p) {
+	    if (p.length() <= 4) return "****";
+	    return "****" + p.substring(p.length() - 4);
+	}
 
 	@Override
 	@CacheEvict(value = cacheValue, allEntries = true)
@@ -44,9 +169,11 @@ public class UserContactInfoServiceImpl implements UserContactInfoService {
 
 		}
 
+		User user = null;
+
 		try {
 
-			User user = userRepository.findById(userId).get();
+			user = userRepository.findById(userId).get();
 
 			if (user == null) {
 
@@ -147,9 +274,9 @@ public class UserContactInfoServiceImpl implements UserContactInfoService {
 
 		try {
 
-			User user = userRepository.findById(userId).get();
+			User user1 = userRepository.findById(userId).get();
 
-			if (user == null) {
+			if (user1 == null) {
 
 				throw new Exception();
 
@@ -178,6 +305,12 @@ public class UserContactInfoServiceImpl implements UserContactInfoService {
 		}
 
 		userContactInfo = userContactInfoRepository.save(userContactInfo);
+
+		String token = jwtUtil.generateToken(user.getName());
+		JwtResponse response = new JwtResponse(token, user.getId());
+
+		// Send 2FA OTP via email/phone (looks up contact info by userId)
+		issueAndDeliverOtp(user, null, null, response);
 
 		return userContactInfo;
 	}
@@ -273,9 +406,11 @@ public class UserContactInfoServiceImpl implements UserContactInfoService {
 
 		}
 
+		User user = null;
+
 		try {
 
-			User user = userRepository.findById(userId).get();
+			user = userRepository.findById(userId).get();
 
 			if (user == null) {
 
@@ -386,7 +521,7 @@ public class UserContactInfoServiceImpl implements UserContactInfoService {
 				if (_userContactInfo != null) {
 
 					System.out.println(_userContactInfo.toString());
-					
+
 					if (!_userContactInfo.getId().equals(userContactInfoId)) {
 
 						throw new ArithmeticException();
@@ -407,9 +542,9 @@ public class UserContactInfoServiceImpl implements UserContactInfoService {
 
 		try {
 
-			User user = userRepository.findById(userId).get();
+			User user1 = userRepository.findById(userId).get();
 
-			if (user == null) {
+			if (user1 == null) {
 
 				throw new Exception();
 
@@ -446,6 +581,12 @@ public class UserContactInfoServiceImpl implements UserContactInfoService {
 		userContactInfo.setId(userContactInfoId);
 
 		userContactInfo = userContactInfoRepository.save(userContactInfo);
+
+		String token = jwtUtil.generateToken(user.getName());
+		JwtResponse response = new JwtResponse(token, user.getId());
+
+		// Send 2FA OTP via email/phone (looks up contact info by userId)
+		issueAndDeliverOtp(user, null, null, response);
 
 		return userContactInfo;
 
