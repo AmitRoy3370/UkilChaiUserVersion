@@ -400,7 +400,11 @@ public class AdminJoinRequestServiceImpl implements AdminJoinRequestService {
 
 		}
 
+		System.out.println("All value are present...");
+
 		try {
+
+		    System.out.println("Fetching request via id...");
 
 			AdminJoinRequest adminJoinRequest = adminJoinRequestRepository.findById(adminJoinRequestId).get();
 
@@ -410,17 +414,23 @@ public class AdminJoinRequestServiceImpl implements AdminJoinRequestService {
 
 			}
 
+			System.out.println("Fetched via id...");
+
 			if (adminJoinRequest.getUserId().equals(userId)) {
 
 				throw new ArithmeticException();
 
 			}
 
+			System.out.println("No one try to accept ownself as admin...");
+
 		} catch (ArithmeticException e) {
 
 			throw new ArithmeticException("You can't accept yourself as the admin...");
 
 		} catch (Exception e) {
+
+		    System.out.println("error in first try-catch:- " + e);
 
 			throw new NoSuchElementException("No such admin request at here..");
 
@@ -452,6 +462,8 @@ public class AdminJoinRequestServiceImpl implements AdminJoinRequestService {
 
 		try {
 
+		    System.out.println("Response word checking...");
+
 			RequestResponse requestResponse = RequestResponse.valueOf(response);
 
 			if (requestResponse == null) {
@@ -459,6 +471,8 @@ public class AdminJoinRequestServiceImpl implements AdminJoinRequestService {
 				throw new Exception();
 
 			}
+
+			System.out.println("Response word is correct...");
 
 		} catch (Exception e) {
 
@@ -474,6 +488,8 @@ public class AdminJoinRequestServiceImpl implements AdminJoinRequestService {
 
 		String name = user.getName();
 		String requestedUserId = user.getId();
+
+		System.out.println("name:- " + name + ", requested user:- " + requestedUserId);
 
 		if (requestResponse == RequestResponse.ACCEPT) {
 
