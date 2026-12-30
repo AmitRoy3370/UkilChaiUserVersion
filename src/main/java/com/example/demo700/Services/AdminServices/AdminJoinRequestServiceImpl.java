@@ -560,7 +560,9 @@ public class AdminJoinRequestServiceImpl implements AdminJoinRequestService {
 			notificationService.sendNotification(requestedUserId, name + " you are rejected as an admin.", destinations,
 					map);
 
-			throw new ArithmeticException("Admin join request denied...");
+			//throw new ArithmeticException("Admin join request denied...");
+
+			return null;
 
 		} else {
 

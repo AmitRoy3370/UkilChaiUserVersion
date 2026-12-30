@@ -98,6 +98,12 @@ public class AdminJoinRequestController {
 		try {
 			Admin admin = adminJoinRequestService.handleAdminJoinRequest(userId, adminJoinRequestId, response);
 
+			if(admin == null) {
+
+                return ResponseEntity.ok("Request denied...");
+
+			}
+
 			return ResponseEntity.ok(admin);
 
 		} catch (Exception e) {
