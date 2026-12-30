@@ -530,7 +530,7 @@ public class AdminJoinRequestServiceImpl implements AdminJoinRequestService {
 
 			}
 
-		} else if (requestResponse == RequestResponse.REJECT) {
+		} else if (requestResponse == RequestResponse.REJECT || requestResponse == RequestResponse.Delete) {
 
 			cleaner.removeAdminJoinRequest(adminJoinRequestId);
 
