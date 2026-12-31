@@ -34,6 +34,7 @@ import com.example.demo700.Repositories.AdvocateRepositories.AdvocateRepositorie
 import com.example.demo700.Repositories.CaseRepositories.CaseRepository;
 import com.example.demo700.Repositories.CaseRepositories.DocumentDraftRepository;
 import com.example.demo700.Repositories.UserRepositories.UserRepository;
+import com.example.demo700.Services.NotificationServices.NotificationService;
 import com.example.demo700.Services.UserServices.ImageService;
 import com.example.demo700.Model.CaseModels.Case;
 
@@ -59,6 +60,9 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 	private CenterAdminRepository centerAdminRepository;
 
 	@Autowired
+	private NotificationService notificationService;
+
+	@Autowired
 	private Cleaner cleaner;
 
 	private static final String cacheValue = "DocumentDraft";
@@ -73,8 +77,7 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 			@CacheEvict(value = "CaseJudgement", allEntries = true),
 			@CacheEvict(value = "CaseComments", allEntries = true),
 			// @CacheEvict(value = "Case", allEntries = true),
-			@CacheEvict(value = "Case", allEntries = true),
-			@CacheEvict(value = "CaseTracking", allEntries = true),
+			@CacheEvict(value = "Case", allEntries = true), @CacheEvict(value = "CaseTracking", allEntries = true),
 			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
 			@CacheEvict(value = "ReadStatus", allEntries = true),
 			@CacheEvict(value = "PaymentDetails", allEntries = true) })
@@ -110,9 +113,11 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 
 		}
 
+		Case acceptedCase = null;
+
 		try {
 
-			Case acceptedCase = caseRepository.findById(documentDraft.getCaseId()).get();
+			acceptedCase = caseRepository.findById(documentDraft.getCaseId()).get();
 
 			if (acceptedCase == null) {
 
@@ -210,6 +215,44 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 
 		}
 
+		if (acceptedCase != null) {
+
+			User caseUser = userRepository.findById(acceptedCase.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+
+			User advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+			String advocateName = advocateUser.getFullName() == null ? advocateUser.getName()
+					: advocateUser.getFullName();
+			String advocateUserId = advocateUser.getId();
+
+			String message = "Hi, " + (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+					+ " a new document draft is added by the advocate " + advocateName + " for case "
+					+ acceptedCase.getCaseName();
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("CaseRelatedPages");
+			destinations.add("CaseDetailsPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("userId", acceptedCase.getUserId());
+			map.put("caseId", acceptedCase.getId());
+			map.put("caseName", acceptedCase.getCaseName());
+			map.put("advocateId", acceptedCase.getAdvocateId());
+			map.put("issuedTime", acceptedCase.getIssuedTime().toString());
+			map.put("caseLawyer", advocateName);
+			map.put("advocateUserId", advocateUserId);
+			map.put("userName", userFullName);
+
+			notificationService.sendNotification((caseUser.getId()), message, destinations, map);
+
+		}
+
 		return documentDraft;
 	}
 
@@ -223,8 +266,7 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 			@CacheEvict(value = "CaseJudgement", allEntries = true),
 			@CacheEvict(value = "CaseComments", allEntries = true),
 			// @CacheEvict(value = "Case", allEntries = true),
-			@CacheEvict(value = "Case", allEntries = true),
-			@CacheEvict(value = "CaseTracking", allEntries = true),
+			@CacheEvict(value = "Case", allEntries = true), @CacheEvict(value = "CaseTracking", allEntries = true),
 			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
 			@CacheEvict(value = "ReadStatus", allEntries = true),
 			@CacheEvict(value = "PaymentDetails", allEntries = true) })
@@ -237,6 +279,8 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 
 		}
 
+		Case acceptedCase = null;
+
 		try {
 
 			DocumentDraft draft = documentDraftRepository.findById(documentDraftId).get();
@@ -247,7 +291,7 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 
 			}
 
-			Case acceptedCase = caseRepository.findById(draft.getCaseId()).get();
+			acceptedCase = caseRepository.findById(draft.getCaseId()).get();
 
 			if (acceptedCase == null) {
 
@@ -301,15 +345,15 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 
 		try {
 
-			Case acceptedCase = caseRepository.findById(documentDraft.getCaseId()).get();
+			Case acceptedCase1 = caseRepository.findById(documentDraft.getCaseId()).get();
 
-			if (acceptedCase == null) {
+			if (acceptedCase1 == null) {
 
 				throw new Exception();
 
 			}
 
-			if (!acceptedCase.getAdvocateId().equals(documentDraft.getAdvocateId())) {
+			if (!acceptedCase1.getAdvocateId().equals(documentDraft.getAdvocateId())) {
 
 				throw new Exception();
 
@@ -416,6 +460,44 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 		if (documentDraft == null) {
 
 			throw new ArithmeticException("document is not added at here....");
+
+		}
+
+		if (acceptedCase != null) {
+
+			User caseUser = userRepository.findById(acceptedCase.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+
+			User advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+			String advocateName = advocateUser.getFullName() == null ? advocateUser.getName()
+					: advocateUser.getFullName();
+			String advocateUserId = advocateUser.getId();
+
+			String message = "Hi, " + (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+					+ " an existing document draft is updated by the advocate " + advocateName + " for case "
+					+ acceptedCase.getCaseName();
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("CaseRelatedPages");
+			destinations.add("CaseDetailsPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("userId", acceptedCase.getUserId());
+			map.put("caseId", acceptedCase.getId());
+			map.put("caseName", acceptedCase.getCaseName());
+			map.put("advocateId", acceptedCase.getAdvocateId());
+			map.put("issuedTime", acceptedCase.getIssuedTime().toString());
+			map.put("caseLawyer", advocateName);
+			map.put("advocateUserId", advocateUserId);
+			map.put("userName", userFullName);
+
+			notificationService.sendNotification((caseUser.getId()), message, destinations, map);
 
 		}
 
@@ -606,8 +688,7 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 			@CacheEvict(value = "CaseJudgement", allEntries = true),
 			@CacheEvict(value = "CaseComments", allEntries = true),
 			// @CacheEvict(value = "Case", allEntries = true),
-			@CacheEvict(value = "Case", allEntries = true),
-			@CacheEvict(value = "CaseTracking", allEntries = true),
+			@CacheEvict(value = "Case", allEntries = true), @CacheEvict(value = "CaseTracking", allEntries = true),
 			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
 			@CacheEvict(value = "ReadStatus", allEntries = true),
 			@CacheEvict(value = "PaymentDetails", allEntries = true) })
@@ -645,6 +726,8 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 
 		}
 
+		Case acceptedCase = null;
+
 		try {
 
 			DocumentDraft draft = documentDraftRepository.findById(id).get();
@@ -655,7 +738,7 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 
 			}
 
-			Case acceptedCase = caseRepository.findById(draft.getCaseId()).get();
+			acceptedCase = caseRepository.findById(draft.getCaseId()).get();
 
 			if (acceptedCase == null) {
 
@@ -687,7 +770,52 @@ public class DocumentDraftServiceImpl implements DocumentDraftService {
 
 		cleaner.removeDocumentDraft(id);
 
-		return count != documentDraftRepository.count();
+		boolean removed = count != documentDraftRepository.count();
+
+		if (removed) {
+
+			if (acceptedCase != null) {
+
+				User caseUser = userRepository.findById(acceptedCase.getUserId()).get();
+
+				String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+				Advocate _advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+
+				User advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+				String advocateName = advocateUser.getFullName() == null ? advocateUser.getName()
+						: advocateUser.getFullName();
+				String advocateUserId = advocateUser.getId();
+
+				String message = "Hi, " + (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+						+ " a new document draft is removed by the advocate " + advocateName + " for case "
+						+ acceptedCase.getCaseName();
+
+				List<String> destinations = new ArrayList<>();
+
+				destinations.add("CaseRelatedPages");
+				destinations.add("CaseDetailsPage");
+
+				Map<String, String> map = new HashMap<>();
+
+				map.put("userId", acceptedCase.getUserId());
+				map.put("caseId", acceptedCase.getId());
+				map.put("caseName", acceptedCase.getCaseName());
+				map.put("advocateId", acceptedCase.getAdvocateId());
+				map.put("issuedTime", acceptedCase.getIssuedTime().toString());
+				map.put("caseLawyer", advocateName);
+				map.put("advocateUserId", advocateUserId);
+				map.put("userName", userFullName);
+
+				notificationService.sendNotification((caseUser.getId()), message, destinations, map);
+
+			}
+
+		}
+
+		return removed;
+
 	}
 
 	private ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();

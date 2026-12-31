@@ -29,12 +29,15 @@ import com.example.demo700.DTOFiles.QuestionListResponseDTO;
 import com.example.demo700.DTOFiles.QuestionResponse;
 import com.example.demo700.ENums.AdvocateSpeciality;
 import com.example.demo700.Model.AdminModels.CenterAdmin;
+import com.example.demo700.Model.AdvocateModels.Advocate;
 import com.example.demo700.Model.QNAModels.AskQuestion;
 import com.example.demo700.Model.UserModels.User;
 import com.example.demo700.Repositories.AdminRepositories.CenterAdminRepository;
+import com.example.demo700.Repositories.AdvocateRepositories.AdvocateRepositories;
 import com.example.demo700.Repositories.QNARepositories.QuestionRepository;
 import com.example.demo700.Repositories.UserRepositories.UserRepository;
 import com.example.demo700.Services.AdvocateServices.PostContentService;
+import com.example.demo700.Services.NotificationServices.NotificationService;
 
 @Service
 public class QuestionServiceImpl implements QuestionService {
@@ -46,6 +49,9 @@ public class QuestionServiceImpl implements QuestionService {
 	private UserRepository userRepository;
 
 	@Autowired
+	private AdvocateRepositories advocateRepository;
+
+	@Autowired
 	private CenterAdminRepository centerAdminRepository;
 
 	@Autowired
@@ -53,6 +59,9 @@ public class QuestionServiceImpl implements QuestionService {
 
 	@Autowired
 	private AnswerQuestionService answerQuestionService;
+
+	@Autowired
+	private NotificationService notificationService;
 
 	@Autowired
 	private Cleaner cleaner;
@@ -110,6 +119,41 @@ public class QuestionServiceImpl implements QuestionService {
 		if (askQuestion == null) {
 
 			throw new ArithmeticException("Question not added...");
+
+		}
+
+		try {
+
+			List<Advocate> advocates = advocateRepository.findByAdvocateSpeciality(askQuestion.getQuestionType());
+
+			if (advocates != null && !advocates.isEmpty()) {
+
+				List<String> usersId = advocates.stream().map(Advocate::getUserId).collect(Collectors.toList());
+
+				String message = "A new questions comes about the " + askQuestion.getQuestionType();
+
+				List<String> destinations = new ArrayList<>();
+
+				destinations.add("QuestionsPages");
+				destinations.add("QuestionTypesPage");
+
+				Map<String, String> map = new HashMap<>();
+
+				map.put("questionsTypes", askQuestion.getQuestionType() + "");
+
+				for (String i : usersId) {
+
+					map.put("advocateUserId", i);
+					
+					notificationService.sendNotification((i), message, destinations, map);
+
+				}
+
+			}
+
+		} catch (Exception e) {
+
+			System.out.println(e.getMessage());
 
 		}
 
@@ -348,6 +392,41 @@ public class QuestionServiceImpl implements QuestionService {
 		if (askQuestion == null) {
 
 			throw new ArithmeticException("Question not added...");
+
+		}
+
+		try {
+
+			List<Advocate> advocates = advocateRepository.findByAdvocateSpeciality(askQuestion.getQuestionType());
+
+			if (advocates != null && !advocates.isEmpty()) {
+
+				List<String> usersId = advocates.stream().map(Advocate::getUserId).collect(Collectors.toList());
+
+				String message = "A new questions comes about the " + askQuestion.getQuestionType();
+
+				List<String> destinations = new ArrayList<>();
+
+				destinations.add("QuestionsPages");
+				destinations.add("QuestionTypesPage");
+
+				Map<String, String> map = new HashMap<>();
+
+				map.put("questionsTypes", askQuestion.getQuestionType() + "");
+
+				for (String i : usersId) {
+
+					map.put("advocateUserId", i);
+					
+					notificationService.sendNotification((i), message, destinations, map);
+
+				}
+
+			}
+
+		} catch (Exception e) {
+
+			System.out.println(e.getMessage());
 
 		}
 
@@ -592,12 +671,12 @@ public class QuestionServiceImpl implements QuestionService {
 	@Cacheable(value = cacheValue, key = "'findByUserIdPaginated_' + #userId + '_' + #pageable.pageNumber + '_' + #pageable.pageSize + '_' + #pageable.sort")
 	public QuestionListResponseDTO findByUserId(String userId, Pageable pageable) {
 
-		if(userId == null) {
-			
+		if (userId == null) {
+
 			throw new NullPointerException("False request...");
-			
+
 		}
-		
+
 		Page<AskQuestion> questions = questionRepository.findByUserId(userId, pageable);
 
 		if (questions.isEmpty() || !questions.hasContent()) {
@@ -639,12 +718,12 @@ public class QuestionServiceImpl implements QuestionService {
 	@Cacheable(value = cacheValue, key = "'findByKeywordPaginated_' + #keyWord + '_' + #pageable.pageNumber + '_' + #pageable.pageSize + '_' + #pageable.sort")
 	public QuestionListResponseDTO findByMessageContainingIgnoreCase(String keyWord, Pageable pageable) {
 
-		if(keyWord == null) {
-			
+		if (keyWord == null) {
+
 			throw new NullPointerException("False request...");
-			
+
 		}
-		
+
 		Page<AskQuestion> questions = questionRepository.findByMessageContainingIgnoreCase(keyWord, pageable);
 
 		if (questions.isEmpty() || !questions.hasContent()) {
@@ -686,12 +765,12 @@ public class QuestionServiceImpl implements QuestionService {
 	@Cacheable(value = cacheValue, key = "'findByPostTimeAfterPaginated_' + #time + '_' + #pageable.pageNumber + '_' + #pageable.pageSize + '_' + #pageable.sort")
 	public QuestionListResponseDTO findByPostTimeAfter(Instant time, Pageable pageable) {
 
-		if(time == null) {
-			
+		if (time == null) {
+
 			throw new NullPointerException("False request...");
-			
+
 		}
-		
+
 		Page<AskQuestion> questions = questionRepository.findByPostTimeAfter(time, pageable);
 
 		if (questions.isEmpty() || !questions.hasContent()) {
@@ -733,12 +812,12 @@ public class QuestionServiceImpl implements QuestionService {
 	@Cacheable(value = cacheValue, key = "'findByPostTimeBeforePaginated_' + #time + '_' + #pageable.pageNumber + '_' + #pageable.pageSize + '_' + #pageable.sort")
 	public QuestionListResponseDTO findByPostTimeBefore(Instant time, Pageable pageable) {
 
-		if(time == null) {
-			
+		if (time == null) {
+
 			throw new NullPointerException("False request...");
-			
+
 		}
-		
+
 		Page<AskQuestion> questions = questionRepository.findByPostTimeBefore(time, pageable);
 
 		if (questions.isEmpty() || !questions.hasContent()) {
@@ -780,12 +859,12 @@ public class QuestionServiceImpl implements QuestionService {
 	@Cacheable(value = cacheValue, key = "'findByPostTimeBetweenPaginated_' + #start + #end + '_' + #pageable.pageNumber + '_' + #pageable.pageSize + '_' + #pageable.sort")
 	public QuestionListResponseDTO findByPostTimeBetween(Instant start, Instant end, Pageable pageable) {
 
-		if(start == null || end == null) {
-			
+		if (start == null || end == null) {
+
 			throw new NullPointerException("False request...");
-			
+
 		}
-		
+
 		Page<AskQuestion> questions = questionRepository.findByPostTimeBetween(start, end, pageable);
 
 		if (questions.isEmpty() || !questions.hasContent()) {
@@ -827,12 +906,12 @@ public class QuestionServiceImpl implements QuestionService {
 	@Cacheable(value = cacheValue, key = "'findByQuestionTypePaginated_' + #questionType + '_' + #pageable.pageNumber + '_' + #pageable.pageSize + '_' + #pageable.sort")
 	public QuestionListResponseDTO findByQuestionType(AdvocateSpeciality questionType, Pageable pageable) {
 
-		if(questionType == null) {
-			
+		if (questionType == null) {
+
 			throw new NullPointerException("False request...");
-			
+
 		}
-		
+
 		Page<AskQuestion> questions = questionRepository.findByQuestionType(questionType, pageable);
 
 		if (questions.isEmpty() || !questions.hasContent()) {

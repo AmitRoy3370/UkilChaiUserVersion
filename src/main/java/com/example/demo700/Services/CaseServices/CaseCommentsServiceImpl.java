@@ -1,7 +1,10 @@
 package com.example.demo700.Services.CaseServices;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,12 +17,15 @@ import com.example.demo700.CyclicCleaner.Cleaner;
 import com.example.demo700.Model.AdvocateModels.Advocate;
 import com.example.demo700.Model.CaseModels.Case;
 import com.example.demo700.Model.CaseModels.CaseComments;
+import com.example.demo700.Model.CaseModels.CaseRequest;
 import com.example.demo700.Model.UserModels.User;
 import com.example.demo700.Repositories.AdminRepositories.CenterAdminRepository;
 import com.example.demo700.Repositories.AdvocateRepositories.AdvocateRepositories;
 import com.example.demo700.Repositories.CaseRepositories.CaseCommentRepository;
 import com.example.demo700.Repositories.CaseRepositories.CaseRepository;
+import com.example.demo700.Repositories.CaseRepositories.CaseRequestRepository;
 import com.example.demo700.Repositories.UserRepositories.UserRepository;
+import com.example.demo700.Services.NotificationServices.NotificationService;
 
 @Service
 public class CaseCommentsServiceImpl implements CaseCommentsService {
@@ -34,12 +40,18 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 	private CaseRepository caseRepository;
 
 	@Autowired
+	private CaseRequestRepository caseRequestRepository;
+
+	@Autowired
 	private CaseCommentRepository caseCommentRepository;
 
 	@Autowired
 	private Cleaner cleaner;
 
 	private static final String cacheValue = "CaseComments";
+
+	@Autowired
+	private NotificationService notificationService;
 
 	@Override
 	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
@@ -49,8 +61,7 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 			@CacheEvict(value = "AppealHearing", allEntries = true),
 			@CacheEvict(value = "CaseAppeal", allEntries = true), @CacheEvict(value = "CaseClose", allEntries = true),
 			@CacheEvict(value = "CaseJudgement", allEntries = true), @CacheEvict(value = "Case", allEntries = true),
-			// @CacheEvict(value = "Case", allEntries = true),
-			@CacheEvict(value = "CaseTracking", allEntries = true),
+			@CacheEvict(value = "Case", allEntries = true), @CacheEvict(value = "CaseTracking", allEntries = true),
 			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
 			@CacheEvict(value = "ReadStatus", allEntries = true),
 			@CacheEvict(value = "PaymentDetails", allEntries = true) })
@@ -83,6 +94,9 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 		boolean isAdvocate = false, isUser = false;
 
 		Advocate advocate = null;
+		
+		String advocateName = null;
+		String advocateUserId = null;
 
 		try {
 
@@ -94,6 +108,34 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 
 			}
 
+			advocateUserId = advocate.getUserId();
+			
+		} catch (Exception e) {
+
+			System.out.println(e.getMessage());
+
+		}
+
+		CaseRequest caseRequest = null;
+
+		boolean isRequestedCase = false;
+
+		try {
+
+			caseRequest = caseRequestRepository.findById(caseComments.getCaseId()).get();
+
+			if (caseRequest == null) {
+
+				throw new Exception();
+
+			}
+
+			isRequestedCase = true;
+
+			isUser = caseRequest.getUserId().equals(userId);
+			isAdvocate = advocate != null && caseRequest.getRequestedAdvocateId() != null
+					&& caseRequest.getRequestedAdvocateId().equals(advocate.getId());
+
 		} catch (Exception e) {
 
 			System.out.println(e.getMessage());
@@ -102,22 +144,26 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 
 		Case acceptedCase = null;
 
-		try {
+		if (!isRequestedCase) {
 
-			acceptedCase = caseRepository.findById(caseComments.getCaseId()).get();
+			try {
 
-			if (acceptedCase == null) {
+				acceptedCase = caseRepository.findById(caseComments.getCaseId()).get();
 
-				throw new Exception();
+				if (acceptedCase == null) {
+
+					throw new Exception();
+
+				}
+
+				isUser = acceptedCase.getUserId().equals(userId);
+				isAdvocate = advocate != null && acceptedCase.getAdvocateId().equals(advocate.getId());
+
+			} catch (Exception e) {
+
+				throw new NoSuchElementException("No such case find at here...");
 
 			}
-
-			isUser = acceptedCase.getUserId().equals(userId);
-			isAdvocate = advocate != null && acceptedCase.getAdvocateId().equals(advocate.getId());
-
-		} catch (Exception e) {
-
-			throw new NoSuchElementException("No such case find at here...");
 
 		}
 
@@ -135,6 +181,94 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 
 		}
 
+		if (acceptedCase != null) {
+
+			User caseUser = userRepository.findById(acceptedCase.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+
+			User advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+			advocateName = advocateUser.getFullName() == null ? advocateUser.getName() : advocateUser.getFullName();
+			advocateUserId = advocateUser.getId();
+
+			String message = "Hi, " + (advocate != null
+					? (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+					: (advocateUser.getFullName() == null ? advocateUser.getName() : advocateUser.getFullName()))
+					+ " a new case comment comes into your case....";
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("CaseRelatedPages");
+			destinations.add("CaseDetailsPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("userId", acceptedCase.getUserId());
+			map.put("caseId", acceptedCase.getId());
+			map.put("caseName", acceptedCase.getCaseName());
+			map.put("advocateId", acceptedCase.getAdvocateId());
+			map.put("issuedTime", acceptedCase.getIssuedTime().toString());
+			map.put("caseLawyer", advocateName);
+			map.put("advocateUserId", advocateUserId);
+			map.put("userName", userFullName);
+
+			notificationService.sendNotification((advocate != null ? caseUser.getId() : advocateUser.getId()), message,
+					destinations, map);
+
+		} else {
+
+			User caseUser = userRepository.findById(caseRequest.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = null;
+
+			User advocateUser = null;
+
+			if (caseRequest.getRequestedAdvocateId() != null) {
+
+				_advocate = advocateRepository.findById(caseRequest.getRequestedAdvocateId()).get();
+
+				advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+				advocateName = advocateUser.getFullName() == null ? advocateUser.getName() : advocateUser.getFullName();
+				advocateUserId = advocateUser.getId();
+
+			}
+
+			String message = "Hi, " + (advocate != null
+					? (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+					: (advocateUser.getFullName() == null ? advocateUser.getName() : advocateUser.getFullName()))
+					+ " a new case comment comes into your case....";
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("CaseRequestRelatedPages");
+			destinations.add("CaseRequestDetailsPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("userId", caseRequest.getUserId());
+			map.put("caseId", caseRequest.getId());
+			map.put("caseName", caseRequest.getCaseName());
+			map.put("advocateId", caseRequest.getRequestedAdvocateId());
+			map.put("issuedTime", caseRequest.getRequestDate().toString());
+			map.put("caseLawyer", advocateName);
+			map.put("advocateUserId", advocateUserId);
+			map.put("userName", userFullName);
+
+			if (isAdvocate && isUser) {
+
+				notificationService.sendNotification((advocate != null ? caseUser.getId() : advocateUser.getId()),
+						message, destinations, map);
+
+			}
+
+		}
+		
 		return caseComments;
 
 	}
@@ -147,8 +281,7 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 			@CacheEvict(value = "AppealHearing", allEntries = true),
 			@CacheEvict(value = "CaseAppeal", allEntries = true), @CacheEvict(value = "CaseClose", allEntries = true),
 			@CacheEvict(value = "CaseJudgement", allEntries = true), @CacheEvict(value = "Case", allEntries = true),
-			// @CacheEvict(value = "Case", allEntries = true),
-			@CacheEvict(value = "CaseTracking", allEntries = true),
+			@CacheEvict(value = "Case", allEntries = true), @CacheEvict(value = "CaseTracking", allEntries = true),
 			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
 			@CacheEvict(value = "ReadStatus", allEntries = true),
 			@CacheEvict(value = "PaymentDetails", allEntries = true) })
@@ -206,6 +339,8 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 
 		Advocate advocate = null;
 
+		String advocateName = null, advocateUserId = null;
+
 		try {
 
 			advocate = advocateRepository.findByUserId(userId);
@@ -216,6 +351,34 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 
 			}
 
+			advocateUserId = advocate.getUserId();
+
+		} catch (Exception e) {
+
+			System.out.println(e.getMessage());
+
+		}
+
+		CaseRequest caseRequest = null;
+
+		boolean isRequestedCase = false;
+
+		try {
+
+			caseRequest = caseRequestRepository.findById(caseComments.getCaseId()).get();
+
+			if (caseRequest == null) {
+
+				throw new Exception();
+
+			}
+
+			isRequestedCase = true;
+
+			isUser = caseRequest.getUserId().equals(userId);
+			isAdvocate = advocate != null && caseRequest.getRequestedAdvocateId() != null
+					&& caseRequest.getRequestedAdvocateId().equals(advocate.getId());
+
 		} catch (Exception e) {
 
 			System.out.println(e.getMessage());
@@ -224,22 +387,26 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 
 		Case acceptedCase = null;
 
-		try {
+		if (!isRequestedCase) {
 
-			acceptedCase = caseRepository.findById(caseComments.getCaseId()).get();
+			try {
 
-			if (acceptedCase == null) {
+				acceptedCase = caseRepository.findById(caseComments.getCaseId()).get();
 
-				throw new Exception();
+				if (acceptedCase == null) {
+
+					throw new Exception();
+
+				}
+
+				isUser = acceptedCase.getUserId().equals(userId);
+				isAdvocate = advocate != null && acceptedCase.getAdvocateId().equals(advocate.getId());
+
+			} catch (Exception e) {
+
+				throw new NoSuchElementException("No such case find at here...");
 
 			}
-
-			isUser = acceptedCase.getUserId().equals(userId);
-			isAdvocate = advocate != null && acceptedCase.getAdvocateId().equals(advocate.getId());
-
-		} catch (Exception e) {
-
-			throw new NoSuchElementException("No such case find at here...");
 
 		}
 
@@ -250,12 +417,100 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 		}
 
 		caseComments.setId(id);
-		
+
 		caseComments = caseCommentRepository.save(caseComments);
 
 		if (caseComments == null) {
 
 			throw new ArithmeticException("comments are not same...");
+
+		}
+
+		if (acceptedCase != null) {
+
+			User caseUser = userRepository.findById(acceptedCase.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+
+			User advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+			advocateName = advocateUser.getFullName() == null ? advocateUser.getName() : advocateUser.getFullName();
+			advocateUserId = advocateUser.getId();
+
+			String message = "Hi, " + (advocate != null
+					? (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+					: (advocateUser.getFullName() == null ? advocateUser.getName() : advocateUser.getFullName()))
+					+ " a new case comment comes into your case....";
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("CaseRelatedPages");
+			destinations.add("CaseDetailsPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("userId", acceptedCase.getUserId());
+			map.put("caseId", acceptedCase.getId());
+			map.put("caseName", acceptedCase.getCaseName());
+			map.put("advocateId", acceptedCase.getAdvocateId());
+			map.put("issuedTime", acceptedCase.getIssuedTime().toString());
+			map.put("caseLawyer", advocateName);
+			map.put("advocateUserId", advocateUserId);
+			map.put("userName", userFullName);
+
+			notificationService.sendNotification((advocate != null ? caseUser.getId() : advocateUser.getId()), message,
+					destinations, map);
+
+		} else {
+
+			User caseUser = userRepository.findById(caseRequest.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = null;
+
+			User advocateUser = null;
+
+			if (caseRequest.getRequestedAdvocateId() != null) {
+
+				_advocate = advocateRepository.findById(caseRequest.getRequestedAdvocateId()).get();
+
+				advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+				advocateName = advocateUser.getFullName() == null ? advocateUser.getName() : advocateUser.getFullName();
+				advocateUserId = advocateUser.getId();
+
+			}
+
+			String message = "Hi, " + (advocate != null
+					? (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+					: (advocateUser.getFullName() == null ? advocateUser.getName() : advocateUser.getFullName()))
+					+ " a new case comment comes into your case....";
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("CaseRequestRelatedPages");
+			destinations.add("CaseRequestDetailsPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("userId", caseRequest.getUserId());
+			map.put("caseId", caseRequest.getId());
+			map.put("caseName", caseRequest.getCaseName());
+			map.put("advocateId", caseRequest.getRequestedAdvocateId());
+			map.put("issuedTime", caseRequest.getRequestDate().toString());
+			map.put("caseLawyer", advocateName);
+			map.put("advocateUserId", advocateUserId);
+			map.put("userName", userFullName);
+
+			if (isAdvocate && isUser) {
+
+				notificationService.sendNotification((advocate != null ? caseUser.getId() : advocateUser.getId()),
+						message, destinations, map);
+
+			}
 
 		}
 
@@ -530,8 +785,7 @@ public class CaseCommentsServiceImpl implements CaseCommentsService {
 			@CacheEvict(value = "AppealHearing", allEntries = true),
 			@CacheEvict(value = "CaseAppeal", allEntries = true), @CacheEvict(value = "CaseClose", allEntries = true),
 			@CacheEvict(value = "CaseJudgement", allEntries = true), @CacheEvict(value = "Case", allEntries = true),
-			// @CacheEvict(value = "Case", allEntries = true),
-			@CacheEvict(value = "CaseTracking", allEntries = true),
+			@CacheEvict(value = "Case", allEntries = true), @CacheEvict(value = "CaseTracking", allEntries = true),
 			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
 			@CacheEvict(value = "ReadStatus", allEntries = true),
 			@CacheEvict(value = "PaymentDetails", allEntries = true) })

@@ -35,6 +35,7 @@ import com.example.demo700.Repositories.QNARepositories.QuestionRepository;
 import com.example.demo700.Repositories.UserRepositories.UserRepository;
 import com.example.demo700.Services.AdvocateServices.AdvocateService;
 import com.example.demo700.Services.AdvocateServices.PostContentService;
+import com.example.demo700.Services.NotificationServices.NotificationService;
 
 @Service
 public class AnswerQuestionServiceImpl implements AnswerQuestionService {
@@ -59,6 +60,9 @@ public class AnswerQuestionServiceImpl implements AnswerQuestionService {
 
 	@Autowired
 	private CenterAdminRepository centerAdminRepository;
+
+	@Autowired
+	private NotificationService notificationService;
 
 	@Autowired
 	private Cleaner cleaner;
@@ -114,6 +118,8 @@ public class AnswerQuestionServiceImpl implements AnswerQuestionService {
 
 		}
 
+		AskQuestion askQuestion = null;
+
 		try {
 
 			AskQuestion question = questionRepository.findById(answerQuestion.getQuestionId()).get();
@@ -124,6 +130,8 @@ public class AnswerQuestionServiceImpl implements AnswerQuestionService {
 
 			}
 
+			askQuestion = question;
+
 		} catch (Exception e) {
 
 			throw new NoSuchElementException("No valid question find at here...");
@@ -131,6 +139,27 @@ public class AnswerQuestionServiceImpl implements AnswerQuestionService {
 		}
 
 		answerQuestion = answerRepository.save(answerQuestion);
+
+		try {
+
+			String message = "A new answer comes based on your asking question....";
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("QuestionsPages");
+			destinations.add("QuestionTypesPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("questionsTypes", askQuestion.getQuestionType() + "");
+
+			notificationService.sendNotification(askQuestion.getUserId(), message, destinations, map);
+
+		} catch (Exception e) {
+
+			System.out.println(e.getMessage());
+
+		}
 
 		return answerQuestion;
 	}
@@ -223,6 +252,8 @@ public class AnswerQuestionServiceImpl implements AnswerQuestionService {
 
 		}
 
+		AskQuestion askQuestion = null;
+
 		try {
 
 			AskQuestion question = questionRepository.findById(answerQuestion.getQuestionId()).get();
@@ -233,6 +264,8 @@ public class AnswerQuestionServiceImpl implements AnswerQuestionService {
 
 			}
 
+			askQuestion = question;
+
 		} catch (Exception e) {
 
 			throw new NoSuchElementException("No valid question find at here...");
@@ -242,6 +275,27 @@ public class AnswerQuestionServiceImpl implements AnswerQuestionService {
 		answerQuestion.setId(answerId);
 
 		answerQuestion = answerRepository.save(answerQuestion);
+
+		try {
+
+			String message = "A new answer comes based on your asking question....";
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("QuestionsPages");
+			destinations.add("QuestionTypesPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("questionsTypes", askQuestion.getQuestionType() + "");
+
+			notificationService.sendNotification(askQuestion.getUserId(), message, destinations, map);
+
+		} catch (Exception e) {
+
+			System.out.println(e.getMessage());
+
+		}
 
 		return answerQuestion;
 	}
@@ -460,9 +514,11 @@ public class AnswerQuestionServiceImpl implements AnswerQuestionService {
 
 		}
 
+		AnswerQuestion answer = null;
+
 		try {
 
-			AnswerQuestion answer = answerRepository.findById(answerId).get();
+			answer = answerRepository.findById(answerId).get();
 
 			if (answer == null) {
 
@@ -524,7 +580,33 @@ public class AnswerQuestionServiceImpl implements AnswerQuestionService {
 
 		cleaner.removeAnswer(answerId);
 
-		return count != answerRepository.count();
+		boolean removed = count != answerRepository.count();
+
+		try {
+
+			String message = "A new answer removed on your asking question....";
+
+			AskQuestion askQuestion = questionRepository.findById(answer.getQuestionId()).get();
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("QuestionsPages");
+			destinations.add("QuestionTypesPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("questionsTypes", askQuestion.getQuestionType() + "");
+
+			notificationService.sendNotification(askQuestion.getUserId(), message, destinations, map);
+
+		} catch (Exception e) {
+
+			System.out.println(e.getMessage());
+
+		}
+
+		return removed;
+
 	}
 
 	private ExecutorService executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());

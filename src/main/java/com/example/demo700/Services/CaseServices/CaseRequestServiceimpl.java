@@ -65,7 +65,7 @@ public class CaseRequestServiceimpl implements CaseRequestService {
 
 	@Autowired
 	private Cleaner cleaner;
-	
+
 	private static final String cacheValue = "CaseRequest";
 
 	@Override
@@ -201,6 +201,50 @@ public class CaseRequestServiceimpl implements CaseRequestService {
 		}
 
 		caseRequest = caseRequestRepository.save(caseRequest);
+
+		if (caseRequest != null) {
+
+			User caseUser = userRepository.findById(caseRequest.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = null;
+
+			User advocateUser = null;
+
+			if (caseRequest.getRequestedAdvocateId() != null) {
+
+				_advocate = advocateRepository.findById(caseRequest.getRequestedAdvocateId()).get();
+
+				advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+				String advocateName = advocateUser.getFullName() == null ? advocateUser.getName()
+						: advocateUser.getFullName();
+				String advocateUserId = advocateUser.getId();
+
+				String message = "Hi, " + advocateName + " a new case request is come for you....";
+
+				List<String> destinations = new ArrayList<>();
+
+				destinations.add("CaseRequestRelatedPages");
+				destinations.add("CaseRequestDetailsPage");
+
+				Map<String, String> map = new HashMap<>();
+
+				map.put("userId", caseRequest.getUserId());
+				map.put("caseId", caseRequest.getId());
+				map.put("caseName", caseRequest.getCaseName());
+				map.put("advocateId", caseRequest.getRequestedAdvocateId());
+				map.put("issuedTime", caseRequest.getRequestDate().toString());
+				map.put("caseLawyer", advocateName);
+				map.put("advocateUserId", advocateUserId);
+				map.put("userName", userFullName);
+
+				notificationService.sendNotification((advocateUser.getId()), message, destinations, map);
+
+			}
+
+		}
 
 		return caseRequest;
 	}
@@ -414,6 +458,50 @@ public class CaseRequestServiceimpl implements CaseRequestService {
 
 		caseRequest = caseRequestRepository.save(caseRequest);
 
+		if (caseRequest != null) {
+
+			User caseUser = userRepository.findById(caseRequest.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = null;
+
+			User advocateUser = null;
+
+			if (caseRequest.getRequestedAdvocateId() != null) {
+
+				_advocate = advocateRepository.findById(caseRequest.getRequestedAdvocateId()).get();
+
+				advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+				String advocateName = advocateUser.getFullName() == null ? advocateUser.getName()
+						: advocateUser.getFullName();
+				String advocateUserId = advocateUser.getId();
+
+				String message = "Hi, " + advocateName + " a new case request is come for you....";
+
+				List<String> destinations = new ArrayList<>();
+
+				destinations.add("CaseRequestRelatedPages");
+				destinations.add("CaseRequestDetailsPage");
+
+				Map<String, String> map = new HashMap<>();
+
+				map.put("userId", caseRequest.getUserId());
+				map.put("caseId", caseRequest.getId());
+				map.put("caseName", caseRequest.getCaseName());
+				map.put("advocateId", caseRequest.getRequestedAdvocateId());
+				map.put("issuedTime", caseRequest.getRequestDate().toString());
+				map.put("caseLawyer", advocateName);
+				map.put("advocateUserId", advocateUserId);
+				map.put("userName", userFullName);
+
+				notificationService.sendNotification((advocateUser.getId()), message, destinations, map);
+
+			}
+
+		}
+		
 		return caseRequest;
 	}
 
@@ -560,22 +648,17 @@ public class CaseRequestServiceimpl implements CaseRequestService {
 	}
 
 	@Override
-	@Caching(evict = {
-			@CacheEvict(value = cacheValue, allEntries = true),
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
 			@CacheEvict(value = "ClientFeedback", allEntries = true),
 			@CacheEvict(value = "PostReaction", allEntries = true),
 			@CacheEvict(value = "AppealHearing", allEntries = true),
-			@CacheEvict(value = "CaseAppeal", allEntries = true),
-			@CacheEvict(value = "CaseClose", allEntries = true),
-			@CacheEvict(value = "CaseJudgement", allEntries = true),
-			@CacheEvict(value = "Case", allEntries = true),
+			@CacheEvict(value = "CaseAppeal", allEntries = true), @CacheEvict(value = "CaseClose", allEntries = true),
+			@CacheEvict(value = "CaseJudgement", allEntries = true), @CacheEvict(value = "Case", allEntries = true),
 			@CacheEvict(value = "CaseComments", allEntries = true),
 			@CacheEvict(value = "CaseTracking", allEntries = true),
-			@CacheEvict(value = "DocumentDraft", allEntries = true),
-			@CacheEvict(value = "Hearing", allEntries = true),
+			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
 			@CacheEvict(value = "ReadStatus", allEntries = true),
-			@CacheEvict(value = "PaymentDetails", allEntries = true)
-			})
+			@CacheEvict(value = "PaymentDetails", allEntries = true) })
 	public boolean removeCaseRequest(String caseRequestId, String userId) {
 
 		if (caseRequestId == null || userId == null) {
@@ -632,22 +715,17 @@ public class CaseRequestServiceimpl implements CaseRequestService {
 	}
 
 	@Override
-	@Caching(evict = {
-			@CacheEvict(value = cacheValue, allEntries = true),
+	@Caching(evict = { @CacheEvict(value = cacheValue, allEntries = true),
 			@CacheEvict(value = "ClientFeedback", allEntries = true),
 			@CacheEvict(value = "PostReaction", allEntries = true),
 			@CacheEvict(value = "AppealHearing", allEntries = true),
-			@CacheEvict(value = "CaseAppeal", allEntries = true),
-			@CacheEvict(value = "CaseClose", allEntries = true),
-			@CacheEvict(value = "CaseJudgement", allEntries = true),
-			@CacheEvict(value = "Case", allEntries = true),
+			@CacheEvict(value = "CaseAppeal", allEntries = true), @CacheEvict(value = "CaseClose", allEntries = true),
+			@CacheEvict(value = "CaseJudgement", allEntries = true), @CacheEvict(value = "Case", allEntries = true),
 			@CacheEvict(value = "CaseComments", allEntries = true),
 			@CacheEvict(value = "CaseTracking", allEntries = true),
-			@CacheEvict(value = "DocumentDraft", allEntries = true),
-			@CacheEvict(value = "Hearing", allEntries = true),
+			@CacheEvict(value = "DocumentDraft", allEntries = true), @CacheEvict(value = "Hearing", allEntries = true),
 			@CacheEvict(value = "ReadStatus", allEntries = true),
-			@CacheEvict(value = "PaymentDetails", allEntries = true)
-			})
+			@CacheEvict(value = "PaymentDetails", allEntries = true) })
 	public Case handleCaseRequest(String caseRequestId, String userId) {
 
 		if (caseRequestId == null || userId == null) {
@@ -777,16 +855,17 @@ public class CaseRequestServiceimpl implements CaseRequestService {
 		String advocateName = user.getName();
 
 		List<String> destinations = new ArrayList<>();
-		
+
 		destinations.add("CaseRelatedPages");
 		destinations.add("CaseDetailsPage");
-		
+
 		Map<String, String> map = new HashMap<>();
-		
+
 		map.put("userId", acceptedCase.getUserId());
 		map.put("caseId", acceptedCase.getId());
-		
-		notificationService.sendNotification(requestedUserId, name + " your case is accepted by the " + advocateName, destinations, map);
+
+		notificationService.sendNotification(requestedUserId, name + " your case is accepted by the " + advocateName,
+				destinations, map);
 
 		return acceptedCase;
 	}

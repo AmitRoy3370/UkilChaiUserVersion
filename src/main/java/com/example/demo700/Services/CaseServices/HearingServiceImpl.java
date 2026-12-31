@@ -34,6 +34,7 @@ import com.example.demo700.Repositories.AdvocateRepositories.AdvocateRepositorie
 import com.example.demo700.Repositories.CaseRepositories.CaseRepository;
 import com.example.demo700.Repositories.CaseRepositories.HearingRepository;
 import com.example.demo700.Repositories.UserRepositories.UserRepository;
+import com.example.demo700.Services.NotificationServices.NotificationService;
 import com.example.demo700.Services.UserServices.ImageService;
 
 @Service
@@ -62,6 +63,9 @@ public class HearingServiceImpl implements HearingService {
 
 	private static final String cacheValue = "Hearing";
 
+	@Autowired
+	private NotificationService notificationService;
+
 	@Override
 	@CacheEvict(value = cacheValue, allEntries = true)
 	public Hearing addHearing(Hearing hearing, String userId, MultipartFile files[]) {
@@ -72,9 +76,11 @@ public class HearingServiceImpl implements HearingService {
 
 		}
 
+		Case acceptedCase = null;
+
 		try {
 
-			Case acceptedCase = caseRepository.findById(hearing.getCaseId()).get();
+			acceptedCase = caseRepository.findById(hearing.getCaseId()).get();
 
 			if (acceptedCase == null) {
 
@@ -106,15 +112,15 @@ public class HearingServiceImpl implements HearingService {
 
 		try {
 
-			Case acceptedCase = caseRepository.findById(hearing.getCaseId()).get();
+			Case acceptedCase1 = caseRepository.findById(hearing.getCaseId()).get();
 
-			if (acceptedCase == null) {
+			if (acceptedCase1 == null) {
 
 				throw new Exception();
 
 			}
 
-			Advocate advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+			Advocate advocate = advocateRepository.findById(acceptedCase1.getAdvocateId()).get();
 
 			if (advocate == null) {
 
@@ -234,6 +240,44 @@ public class HearingServiceImpl implements HearingService {
 
 		}
 
+		if (acceptedCase != null) {
+
+			User caseUser = userRepository.findById(acceptedCase.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+
+			User advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+			String advocateName = advocateUser.getFullName() == null ? advocateUser.getName()
+					: advocateUser.getFullName();
+			String advocateUserId = advocateUser.getId();
+
+			String message = "Hi, " + (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+					+ " new hearing is added by the advocate " + advocateName + " for case "
+					+ acceptedCase.getCaseName();
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("CaseRelatedPages");
+			destinations.add("CaseDetailsPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("userId", acceptedCase.getUserId());
+			map.put("caseId", acceptedCase.getId());
+			map.put("caseName", acceptedCase.getCaseName());
+			map.put("advocateId", acceptedCase.getAdvocateId());
+			map.put("issuedTime", acceptedCase.getIssuedTime().toString());
+			map.put("caseLawyer", advocateName);
+			map.put("advocateUserId", advocateUserId);
+			map.put("userName", userFullName);
+
+			notificationService.sendNotification((caseUser.getId()), message, destinations, map);
+
+		}
+
 		return hearing;
 	}
 
@@ -263,9 +307,11 @@ public class HearingServiceImpl implements HearingService {
 
 		}
 
+		Case acceptedCase = null;
+
 		try {
 
-			Case acceptedCase = caseRepository.findById(hearing.getCaseId()).get();
+			acceptedCase = caseRepository.findById(hearing.getCaseId()).get();
 
 			if (acceptedCase == null) {
 
@@ -297,15 +343,15 @@ public class HearingServiceImpl implements HearingService {
 
 		try {
 
-			Case acceptedCase = caseRepository.findById(hearing.getCaseId()).get();
+			Case acceptedCase1 = caseRepository.findById(hearing.getCaseId()).get();
 
-			if (acceptedCase == null) {
+			if (acceptedCase1 == null) {
 
 				throw new Exception();
 
 			}
 
-			Advocate advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+			Advocate advocate = advocateRepository.findById(acceptedCase1.getAdvocateId()).get();
 
 			if (advocate == null) {
 
@@ -439,6 +485,44 @@ public class HearingServiceImpl implements HearingService {
 		if (hearing == null) {
 
 			throw new ArithmeticException("No hearing add at here....");
+
+		}
+
+		if (acceptedCase != null) {
+
+			User caseUser = userRepository.findById(acceptedCase.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+
+			User advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+			String advocateName = advocateUser.getFullName() == null ? advocateUser.getName()
+					: advocateUser.getFullName();
+			String advocateUserId = advocateUser.getId();
+
+			String message = "Hi, " + (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+					+ " existing hearing is update by the advocate " + advocateName + " for case "
+					+ acceptedCase.getCaseName();
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("CaseRelatedPages");
+			destinations.add("CaseDetailsPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("userId", acceptedCase.getUserId());
+			map.put("caseId", acceptedCase.getId());
+			map.put("caseName", acceptedCase.getCaseName());
+			map.put("advocateId", acceptedCase.getAdvocateId());
+			map.put("issuedTime", acceptedCase.getIssuedTime().toString());
+			map.put("caseLawyer", advocateName);
+			map.put("advocateUserId", advocateUserId);
+			map.put("userName", userFullName);
+
+			notificationService.sendNotification((caseUser.getId()), message, destinations, map);
 
 		}
 
@@ -578,9 +662,11 @@ public class HearingServiceImpl implements HearingService {
 
 		}
 
+		Hearing hearing1 = null;
+
 		try {
 
-			Hearing hearing1 = hearingRepository.findById(id).get();
+			hearing1 = hearingRepository.findById(id).get();
 
 			if (hearing1 == null) {
 
@@ -598,7 +684,54 @@ public class HearingServiceImpl implements HearingService {
 
 		cleaner.removeHearing(id);
 
-		return count != hearingRepository.count();
+		boolean removed = count != hearingRepository.count();
+
+		if (removed) {
+
+			Case acceptedCase = caseRepository.findById(hearing1.getCaseId()).get();
+
+			if (acceptedCase != null) {
+
+				User caseUser = userRepository.findById(acceptedCase.getUserId()).get();
+
+				String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+				Advocate _advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+
+				User advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+				String advocateName = advocateUser.getFullName() == null ? advocateUser.getName()
+						: advocateUser.getFullName();
+				String advocateUserId = advocateUser.getId();
+
+				String message = "Hi, " + (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+						+ " existing hearing is removed by the advocate " + advocateName + " for case "
+						+ acceptedCase.getCaseName();
+
+				List<String> destinations = new ArrayList<>();
+
+				destinations.add("CaseRelatedPages");
+				destinations.add("CaseDetailsPage");
+
+				Map<String, String> map = new HashMap<>();
+
+				map.put("userId", acceptedCase.getUserId());
+				map.put("caseId", acceptedCase.getId());
+				map.put("caseName", acceptedCase.getCaseName());
+				map.put("advocateId", acceptedCase.getAdvocateId());
+				map.put("issuedTime", acceptedCase.getIssuedTime().toString());
+				map.put("caseLawyer", advocateName);
+				map.put("advocateUserId", advocateUserId);
+				map.put("userName", userFullName);
+
+				notificationService.sendNotification((caseUser.getId()), message, destinations, map);
+
+			}
+
+		}
+
+		return removed;
+
 	}
 
 	@Override

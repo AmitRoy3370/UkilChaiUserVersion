@@ -33,6 +33,7 @@ import com.example.demo700.Repositories.AdvocateRepositories.AdvocateRepositorie
 import com.example.demo700.Repositories.CaseRepositories.CaseJudgementRepository;
 import com.example.demo700.Repositories.CaseRepositories.CaseRepository;
 import com.example.demo700.Repositories.UserRepositories.UserRepository;
+import com.example.demo700.Services.NotificationServices.NotificationService;
 import com.example.demo700.Services.UserServices.ImageService;
 
 @Service
@@ -57,6 +58,9 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 	private ImageService imageService;
 
 	@Autowired
+	private NotificationService notificationService;
+	
+	@Autowired
 	private Cleaner cleaner;
 	
 	private static final String cacheValue = "CaseJudgement";
@@ -70,10 +74,12 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 			throw new NullPointerException("False request.....");
 
 		}
+		
+		Case acceptedCase = null;
 
 		try {
 
-			Case acceptedCase = caseRepository.findById(caseJudgment.getCaseId()).get();
+			acceptedCase = caseRepository.findById(caseJudgment.getCaseId()).get();
 
 			if (acceptedCase == null) {
 
@@ -115,15 +121,15 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 
 			}
 
-			Case acceptedCase = caseRepository.findById(caseJudgment.getCaseId()).get();
+			Case acceptedCase1 = caseRepository.findById(caseJudgment.getCaseId()).get();
 
-			if (acceptedCase == null) {
+			if (acceptedCase1 == null) {
 
 				throw new Exception();
 
 			}
 
-			Advocate advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+			Advocate advocate = advocateRepository.findById(acceptedCase1.getAdvocateId()).get();
 
 			if (advocate == null) {
 
@@ -183,6 +189,44 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 
 		}
 
+		if (acceptedCase != null) {
+
+			User caseUser = userRepository.findById(acceptedCase.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+
+			User advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+			String advocateName = advocateUser.getFullName() == null ? advocateUser.getName()
+					: advocateUser.getFullName();
+			String advocateUserId = advocateUser.getId();
+
+			String message = "Hi, " + (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+					+ " a new case judgment is added by the advocate " + advocateName + " for case "
+					+ acceptedCase.getCaseName();
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("CaseRelatedPages");
+			destinations.add("CaseDetailsPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("userId", acceptedCase.getUserId());
+			map.put("caseId", acceptedCase.getId());
+			map.put("caseName", acceptedCase.getCaseName());
+			map.put("advocateId", acceptedCase.getAdvocateId());
+			map.put("issuedTime", acceptedCase.getIssuedTime().toString());
+			map.put("caseLawyer", advocateName);
+			map.put("advocateUserId", advocateUserId);
+			map.put("userName", userFullName);
+
+			notificationService.sendNotification((caseUser.getId()), message, destinations, map);
+
+		}
+		
 		return caseJudgment;
 	}
 
@@ -197,6 +241,8 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 
 		}
 
+		Case acceptedCase = null;
+		
 		try {
 
 			CaseJudgment judgment = caseJudgmentRepository.findById(caseJudgmentId).get();
@@ -207,7 +253,7 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 
 			}
 
-			Case acceptedCase = caseRepository.findById(judgment.getCaseId()).get();
+			acceptedCase = caseRepository.findById(judgment.getCaseId()).get();
 
 			if (acceptedCase == null) {
 
@@ -237,9 +283,9 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 
 		try {
 
-			Case acceptedCase = caseRepository.findById(caseJudgment.getCaseId()).get();
+			Case acceptedCase1 = caseRepository.findById(caseJudgment.getCaseId()).get();
 
-			if (acceptedCase == null) {
+			if (acceptedCase1 == null) {
 
 				throw new Exception();
 
@@ -283,15 +329,15 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 
 			}
 
-			Case acceptedCase = caseRepository.findById(caseJudgment.getCaseId()).get();
+			Case acceptedCase1 = caseRepository.findById(caseJudgment.getCaseId()).get();
 
-			if (acceptedCase == null) {
+			if (acceptedCase1 == null) {
 
 				throw new Exception();
 
 			}
 
-			Advocate advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+			Advocate advocate = advocateRepository.findById(acceptedCase1.getAdvocateId()).get();
 
 			if (advocate == null) {
 
@@ -367,6 +413,44 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 
 		}
 
+		if (acceptedCase != null) {
+
+			User caseUser = userRepository.findById(acceptedCase.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+
+			User advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+			String advocateName = advocateUser.getFullName() == null ? advocateUser.getName()
+					: advocateUser.getFullName();
+			String advocateUserId = advocateUser.getId();
+
+			String message = "Hi, " + (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+					+ " a new case judgment is updated by the advocate " + advocateName + " for case "
+					+ acceptedCase.getCaseName();
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("CaseRelatedPages");
+			destinations.add("CaseDetailsPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("userId", acceptedCase.getUserId());
+			map.put("caseId", acceptedCase.getId());
+			map.put("caseName", acceptedCase.getCaseName());
+			map.put("advocateId", acceptedCase.getAdvocateId());
+			map.put("issuedTime", acceptedCase.getIssuedTime().toString());
+			map.put("caseLawyer", advocateName);
+			map.put("advocateUserId", advocateUserId);
+			map.put("userName", userFullName);
+
+			notificationService.sendNotification((caseUser.getId()), message, destinations, map);
+
+		}
+		
 		return caseJudgment;
 	}
 
@@ -561,6 +645,8 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 			throw new NullPointerException("False request....");
 
 		}
+		
+		Case acceptedCase = null;
 
 		try {
 
@@ -572,7 +658,7 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 
 			}
 
-			Case acceptedCase = caseRepository.findById(judgment.getCaseId()).get();
+			acceptedCase = caseRepository.findById(judgment.getCaseId()).get();
 
 			if (acceptedCase == null) {
 
@@ -630,7 +716,48 @@ public class CaseJudgmentServiceImpl implements CaseJudgmentService {
 
 		cleaner.removeCaseJudgment(id);
 
-		return count != caseJudgmentRepository.count();
+		boolean removed = count != caseJudgmentRepository.count();
+		
+		if (acceptedCase != null) {
+
+			User caseUser = userRepository.findById(acceptedCase.getUserId()).get();
+
+			String userFullName = caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName();
+
+			Advocate _advocate = advocateRepository.findById(acceptedCase.getAdvocateId()).get();
+
+			User advocateUser = userRepository.findById(_advocate.getUserId()).get();
+
+			String advocateName = advocateUser.getFullName() == null ? advocateUser.getName()
+					: advocateUser.getFullName();
+			String advocateUserId = advocateUser.getId();
+
+			String message = "Hi, " + (caseUser.getFullName() == null ? caseUser.getName() : caseUser.getFullName())
+					+ " a new case judgment is removed by the advocate " + advocateName + " for case "
+					+ acceptedCase.getCaseName();
+
+			List<String> destinations = new ArrayList<>();
+
+			destinations.add("CaseRelatedPages");
+			destinations.add("CaseDetailsPage");
+
+			Map<String, String> map = new HashMap<>();
+
+			map.put("userId", acceptedCase.getUserId());
+			map.put("caseId", acceptedCase.getId());
+			map.put("caseName", acceptedCase.getCaseName());
+			map.put("advocateId", acceptedCase.getAdvocateId());
+			map.put("issuedTime", acceptedCase.getIssuedTime().toString());
+			map.put("caseLawyer", advocateName);
+			map.put("advocateUserId", advocateUserId);
+			map.put("userName", userFullName);
+
+			notificationService.sendNotification((caseUser.getId()), message, destinations, map);
+
+		}
+		
+		return removed;
+		
 	}
 
 	private ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
